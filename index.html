@@ -101,6 +101,8 @@ dialog h2{font-size:22px}
 #login{min-height:100vh;display:grid;place-items:center;background:var(--teal);padding:20px}
 #login form{background:#fff;padding:32px;border-radius:10px;width:min(400px,100%);display:grid;gap:16px}
 #login h1{font-size:26px}
+.modes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--teal);border-radius:8px;overflow:hidden}.modes button{border:0;border-radius:0;padding:10px 6px;background:#fff;color:var(--teal)}.modes button[aria-pressed=true]{background:var(--teal);color:#fff}
+label.chk{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44px}label.chk input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--teal)}.hint{font-size:14px;color:var(--soft);margin:0}.hint.warn{color:#8a3f00}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:6px;max-width:calc(100vw - 32px)}
 #busy{position:fixed;inset:0 0 auto;height:4px;background:#e0a100;z-index:9}
 .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:40px}
@@ -129,13 +131,15 @@ dialog h2{font-size:22px}
 <div id="login" hidden>
   <form id="loginForm">
     <h1>ระบบสารบรรณ</h1>
+    <div class="modes" role="group" aria-label="ประเภทผู้ใช้"><button type="button" id="mStaff">เจ้าหน้าที่</button><button type="button" id="mAdmin">ผู้ดูแลระบบ</button></div>
     <label id="lbPhone">เบอร์โทร 10 หลัก<input id="loginPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="08x-xxx-xxxx" required></label>
-    <div id="lbAdmin" hidden><label>ชื่อผู้ใช้<input id="loginUser" autocomplete="username" autocapitalize="none"></label>
-    <label style="margin-top:16px">รหัสผ่าน<input id="loginPass" type="password" autocomplete="current-password"></label></div>
+    <div id="lbAdmin" hidden><label>ชื่อผู้ใช้<input id="loginUser" value="admin" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label style="margin-top:16px">รหัสผ่าน<input id="loginPass" type="password" autocomplete="current-password"></label><p class="hint warn" id="pwHint" role="status"></p><label class="chk"><input type="checkbox" data-show="loginPass">แสดงรหัสผ่าน</label></div>
+    <label class="chk"><input type="checkbox" id="keep"><span>จำฉันไว้ในเครื่องนี้ <small>ไม่ควรเลือกในเครื่องที่ใช้ร่วมกัน</small></span></label>
     <p class="err" id="loginErr" role="alert"></p>
     <button class="main">เข้าสู่ระบบ</button>
     <button type="button" id="btnBack" hidden>กลับไปแดชบอร์ด</button>
-    <button type="button" class="link" id="btnMode">เข้าแบบผู้ดูแลระบบ</button>
+    <p class="hint" id="forgot" hidden>ลืมรหัสผ่าน: เปิด Google Sheet แล้วเลือกเมนู ระบบสารบรรณ &gt; ตั้งรหัสผ่านผู้ดูแล</p>
   </form>
 </div>
 <div id="app" hidden>
@@ -157,7 +161,8 @@ dialog h2{font-size:22px}
 var $=function(id){return document.getElementById(id)};
 var KEY='sarabun_token';
 var token=window.DEMO_TOKEN||'';
-try{token=token||sessionStorage.getItem(KEY)||''}catch(e){}
+var keep=false,MODEKEY='sarabun_mode';
+try{keep=localStorage.getItem('sarabun_keep')==='1';token=token||sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||''}catch(e){}
 var D=null,loadedAt=0,view='home',page=1,PER=15,busy=0;
 var filt={q:'',status:'',cat:''},homeFilter='all';
 var OPEN=['รอดำเนินการ','กำลังดำเนินการ'],DONE='เสร็จแล้ว',VOID='ยกเลิก',ADMIN='ผู้ดูแล',VIEWER='ดูอย่างเดียว',GUEST='ผู้เยี่ยมชม',GEDIT='ผู้บันทึกไม่ล็อกอิน',BYKEY='sarabun_by';
@@ -188,7 +193,9 @@ function byField(){return guest()?'<label>ผู้บันทึก<select id=
 function link(u){return /^https?:/i.test(u||'')?'<a href="'+esc(u)+'" target="_blank" rel="noopener">เปิดไฟล์</a>':''}
 function opts(list,val){return list.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
 function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},4000)}
-function setToken(t){token=t;try{t?sessionStorage.setItem(KEY,t):sessionStorage.removeItem(KEY)}catch(e){}}
+function setToken(t){token=t;try{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY);if(t)(keep?localStorage:sessionStorage).setItem(KEY,t)}catch(e){}}
+/* ช่องว่างและอักขระที่มองไม่เห็นมักติดมาตอนคัดลอกรหัส */
+function cleanPw(v){return v.replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').trim()}
 
 /* ส่งเป็น text/plain เพราะ Apps Script ไม่รองรับ preflight ของ application/json */
 function send(body){
@@ -208,7 +215,7 @@ function call(action,payload){
   });
 }
 function load(year){return call('load',{year:year||(D&&D.year)}).then(function(d){D=d;loadedAt=Date.now();if(guest())setToken('');$('login').hidden=true;$('app').hidden=false;render()})}
-function showLogin(msg){$('app').hidden=true;$('login').hidden=false;$('loginErr').textContent=msg||'';$('btnBack').hidden=!D;$(adminMode?'loginUser':'loginPhone').focus()}
+function showLogin(msg){$('app').hidden=true;$('login').hidden=false;$('loginErr').textContent=msg||'';$('btnBack').hidden=!D;$(adminMode?'loginPass':'loginPhone').focus()}
 
 /* ---- แสดงผล ---- */
 function order(){return ['news','in','out'].filter(function(k){return D.records[k]})}
@@ -465,13 +472,13 @@ function catForm(c){
 }
 function userForm(u){
   var n=!u;u=u||{username:'',name:'',role:ADMIN,active:'ใช้งาน'};
-  $('dlg').innerHTML='<form id="uf" autocomplete="off"><h2>'+(n?'เพิ่มบัญชี':'แก้ไขบัญชี')+'</h2><div class="grid"><label>ชื่อผู้ใช้ <small>(a-z, 0-9)</small><input id="u_id" value="'+esc(u.username)+'" required autocapitalize="none"'+(n?'':' disabled')+'></label><label>ชื่อ-สกุล<input id="u_nm" value="'+esc(u.name)+'" required maxlength="80"></label><label>สิทธิ์<select id="u_rl">'+opts([ADMIN,'เจ้าหน้าที่',VIEWER],u.role)+'</select></label><label>สถานะ<select id="u_ac"><option value="ใช้งาน">ใช้งาน</option><option value="ยกเลิก"'+(u.active===VOID?' selected':'')+'>ปิดบัญชี</option></select></label><label class="wide">'+(n?'รหัสผ่าน':'ตั้งรหัสผ่านใหม่ <small>(เว้นว่างถ้าไม่เปลี่ยน)</small>')+'<input id="u_pw" type="password" autocomplete="new-password" minlength="8"><small>อย่างน้อย 8 ตัว</small></label></div><p class="err" role="alert"></p><div class="btns"><button type="button" data-close>ไม่บันทึก</button><button class="main">บันทึก</button></div></form>';
-  $('uf').onsubmit=function(e){e.preventDefault();submit(e.target,function(){return call('saveUser',{isNew:n,username:$('u_id').value,name:$('u_nm').value,role:$('u_rl').value,active:$('u_ac').value,password:$('u_pw').value})},function(){return done('บันทึกผู้ใช้แล้ว')})};
+  $('dlg').innerHTML='<form id="uf" autocomplete="off"><h2>'+(n?'เพิ่มบัญชี':'แก้ไขบัญชี')+'</h2><div class="grid"><label>ชื่อผู้ใช้ <small>(a-z, 0-9)</small><input id="u_id" value="'+esc(u.username)+'" required autocapitalize="none"'+(n?'':' disabled')+'></label><label>ชื่อ-สกุล<input id="u_nm" value="'+esc(u.name)+'" required maxlength="80"></label><label>สิทธิ์<select id="u_rl">'+opts([ADMIN,'เจ้าหน้าที่',VIEWER],u.role)+'</select></label><label>สถานะ<select id="u_ac"><option value="ใช้งาน">ใช้งาน</option><option value="ยกเลิก"'+(u.active===VOID?' selected':'')+'>ปิดบัญชี</option></select></label><label class="wide">'+(n?'รหัสผ่าน':'ตั้งรหัสผ่านใหม่ <small>(เว้นว่างถ้าไม่เปลี่ยน)</small>')+'<input id="u_pw" type="password" autocomplete="new-password" minlength="8"><small>อย่างน้อย 8 ตัว</small></label></div><label class="chk"><input type="checkbox" data-show="u_pw">แสดงรหัสผ่าน</label><p class="err" role="alert"></p><div class="btns"><button type="button" data-close>ไม่บันทึก</button><button class="main">บันทึก</button></div></form>';
+  $('uf').onsubmit=function(e){e.preventDefault();submit(e.target,function(){return call('saveUser',{isNew:n,username:$('u_id').value,name:$('u_nm').value,role:$('u_rl').value,active:$('u_ac').value,password:cleanPw($('u_pw').value)})},function(){return done('บันทึกผู้ใช้แล้ว')})};
   $('dlg').showModal();
 }
 function passForm(){
-  $('dlg').innerHTML='<form id="pf"><h2>เปลี่ยนรหัสผ่าน</h2><label>รหัสผ่านเดิม<input id="p0" type="password" autocomplete="current-password" required></label><label>รหัสผ่านใหม่<input id="p1" type="password" autocomplete="new-password" minlength="8" required><small>อย่างน้อย 8 ตัว</small></label><p class="err" role="alert"></p><div class="btns"><button type="button" data-close>ไม่เปลี่ยน</button><button class="main">เปลี่ยนรหัส</button></div></form>';
-  $('pf').onsubmit=function(e){e.preventDefault();submit(e.target,function(){return call('changePassword',{current:$('p0').value,next:$('p1').value})},function(d){setToken(d.token);return done('เปลี่ยนรหัสผ่านแล้ว')})};
+  $('dlg').innerHTML='<form id="pf"><h2>เปลี่ยนรหัสผ่าน</h2><label>รหัสผ่านเดิม<input id="p0" type="password" autocomplete="current-password" required></label><label>รหัสผ่านใหม่<input id="p1" type="password" autocomplete="new-password" minlength="8" required><small>อย่างน้อย 8 ตัว</small></label><label class="chk"><input type="checkbox" data-show="p0 p1">แสดงรหัสผ่าน</label><p class="err" role="alert"></p><div class="btns"><button type="button" data-close>ไม่เปลี่ยน</button><button class="main">เปลี่ยนรหัส</button></div></form>';
+  $('pf').onsubmit=function(e){e.preventDefault();submit(e.target,function(){return call('changePassword',{current:cleanPw($('p0').value),next:cleanPw($('p1').value),remember:keep})},function(d){setToken(d.token);return done('เปลี่ยนรหัสผ่านแล้ว')})};
   $('dlg').showModal();
 }
 
@@ -515,11 +522,28 @@ $('btnOut').onclick=function(){call('logout').catch(function(){});setToken('');D
 $('btnIn').onclick=function(){showLogin()};
 $('btnBack').onclick=function(){$('login').hidden=true;$('app').hidden=false};
 function start(){load().catch(function(e){if($('login').hidden)showLogin(e.message)})}
+document.addEventListener('change',function(e){var ids=e.target.dataset&&e.target.dataset.show;if(ids)ids.split(' ').forEach(function(id){$(id).type=e.target.checked?'text':'password'})});
 var adminMode=false;
-function loginMode(a){adminMode=a;$('lbPhone').hidden=a;$('lbAdmin').hidden=!a;$('loginPhone').required=!a;$('loginUser').required=$('loginPass').required=a;$('btnMode').textContent=a?'เข้าด้วยเบอร์โทร (เจ้าหน้าที่)':'เข้าแบบผู้ดูแลระบบ';$('loginErr').textContent='';$(a?'loginUser':'loginPhone').focus()}
-$('btnMode').onclick=function(){loginMode(!adminMode)};
-$('loginForm').onsubmit=function(e){e.preventDefault();submit(e.target,function(){return call('login',adminMode?{username:$('loginUser').value,password:$('loginPass').value}:{username:$('loginPhone').value})},function(d){setToken(d.token);$('loginPass').value='';e.target.querySelector('button').disabled=false;return load()})};
-if(!window.DEMO_SEND&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(window.API_URL||'')){showLogin('ยังไม่ได้ใส่ลิงก์ฐานข้อมูลในไฟล์ config.js (ต้องลงท้ายด้วย /exec)');$('loginForm').querySelector('button').disabled=true}
+function loginMode(a){
+  adminMode=a;$('lbPhone').hidden=a;$('lbAdmin').hidden=$('forgot').hidden=!a;$('loginPhone').required=!a;$('loginUser').required=$('loginPass').required=a;
+  $('mStaff').setAttribute('aria-pressed',!a);$('mAdmin').setAttribute('aria-pressed',a);$('loginErr').textContent='';
+  try{localStorage.setItem(MODEKEY,a?'admin':'staff')}catch(e){}
+}
+$('mStaff').onclick=function(){loginMode(false);$('loginPhone').focus()};
+$('mAdmin').onclick=function(){loginMode(true);$('loginPass').focus()};
+$('loginPass').oninput=function(){$('pwHint').textContent=/[\u0E00-\u0E7F]/.test(this.value)?'รหัสที่พิมพ์มีตัวอักษรไทย ถ้ารหัสเป็นอังกฤษ ให้เปลี่ยนภาษาแป้นพิมพ์ก่อน':''};
+$('keep').checked=keep;
+$('keep').onchange=function(){keep=this.checked;try{localStorage.setItem('sarabun_keep',keep?'1':'0')}catch(e){}};
+function login(){
+  if(!adminMode)return call('login',{username:$('loginPhone').value,remember:keep});
+  var user=$('loginUser').value.trim(),raw=$('loginPass').value,pw=cleanPw(raw);
+  if(/^[\d\s+()-]+$/.test(user))return Promise.reject(new Error('ช่องนี้ใส่ชื่อผู้ใช้ เช่น admin ถ้าจะใช้เบอร์โทร ให้กด เจ้าหน้าที่ ด้านบน'));
+  var go=function(p){return call('login',{username:user,password:p,remember:keep})};
+  return go(pw).catch(function(e){if(pw!==raw&&/ไม่ถูกต้อง/.test(e.message))return go(raw);throw e});
+}
+$('loginForm').onsubmit=function(e){e.preventDefault();submit(e.target,login,function(d){setToken(d.token);$('loginPass').value='';e.target.querySelector('button.main').disabled=false;return load()})};
+try{loginMode(localStorage.getItem(MODEKEY)==='admin')}catch(e){loginMode(false)}
+if(!window.DEMO_SEND&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(window.API_URL||'')){showLogin('ยังไม่ได้ใส่ลิงก์ฐานข้อมูลในไฟล์ config.js (ต้องลงท้ายด้วย /exec)');$('loginForm').querySelector('button.main').disabled=true}
 else start();
 })();
 </script>
