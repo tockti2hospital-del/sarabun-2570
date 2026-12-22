@@ -103,6 +103,7 @@ dialog h2{font-size:22px}
 #login h1{font-size:26px}
 .modes{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--teal);border-radius:8px;overflow:hidden}.modes button{border:0;border-radius:0;padding:10px 6px;background:#fff;color:var(--teal)}.modes button[aria-pressed=true]{background:var(--teal);color:#fff}
 label.chk{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44px}label.chk input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--teal)}.hint{font-size:14px;color:var(--soft);margin:0}.hint.warn{color:#8a3f00}
+#fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;padding:0;border:0;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(15,40,34,.35);z-index:5}#fab:hover{background:#0a362f}#fab:focus-visible{outline:3px solid #e0a100;outline-offset:3px}#fab[hidden]{display:none}#view{padding-bottom:104px}@media(max-width:700px){#toast{bottom:96px!important}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:6px;max-width:calc(100vw - 32px)}
 #busy{position:fixed;inset:0 0 auto;height:4px;background:#e0a100;z-index:9}
 .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:40px}
@@ -119,7 +120,7 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44
 }
 @media print{
  @page{size:A4 landscape;margin:12mm}
- header,.tools,.head,.pager,.act,.noprint,#toast{display:none!important}main{padding:0}.wrap{max-width:none;padding:0}
+ header,.tools,.head,.pager,.act,.noprint,#fab,#toast{display:none!important}main,#view{padding:0}.wrap{max-width:none;padding:0}
  .sheetTitle{display:block;text-align:center;margin-bottom:10px;font-size:16px;font-weight:600}
  thead{display:table-header-group}tr{display:table-row;break-inside:avoid}td,th{display:table-cell!important;border:1px solid #000;padding:4px 6px;font-size:12px;color:#000;background:none}
  td .t,td.no{font-size:12px}td small{font-size:11px;color:#000}.tag{padding:0;background:none!important;color:#000!important;font-size:11px}
@@ -151,6 +152,7 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44
     <nav id="nav" aria-label="เมนูหลัก"></nav>
   </div></header>
   <main class="wrap" id="view"></main>
+  <button id="fab" type="button" aria-label="ลงข่าว One Page" title="ลงข่าว One Page" hidden><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
@@ -225,6 +227,7 @@ function render(){
   if(D.me.role===ADMIN)tabs.push(['set','ตั้งค่า']);
   if(!tabs.some(function(t){return t[0]===view}))view='home';
   $('nav').innerHTML=tabs.map(function(t){return '<button data-go="'+t[0]+'"'+(t[0]===view?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
+  $('fab').hidden=!D.records.news||view==='set'||D.me.role===VIEWER;
   if(view==='home')home();else if(view==='set')settings();else register();
 }
 function dueTag(r){
@@ -312,7 +315,7 @@ function home(){
   h+='<div class="stats">'+cards.map(function(c){var k=look[c[2]]||['#0f4c42','news'];return '<button data-go="'+c[0]+'" data-st="'+c[1]+'" style="--k:'+k[0]+'">'+ic(k[1])+'<span>'+c[2]+'</span><b>'+c[3]+'</b><small>'+c[4]+'</small></button>'}).join('')+'</div>';
   h+=charts(live);
   if(D.records.news)h+=people(N);
-  if(D.records.news)h+='<div class="head"><h2>ข่าวล่าสุด</h2><span>'+(guest()&&!can()?'<button class="main" data-login>ลงข่าว</button> ':'')+'<button data-go="news">ดูทั้งหมด</button></span></div>'+(N.length?'<div class="scroll" style="margin-bottom:44px"><table>'+NEWS_HEAD+'<tbody>'+N.slice(0,5).map(newsRow).join('')+'</tbody></table></div>':'<p class="empty" style="margin-bottom:44px">ยังไม่มีข่าวในปี '+D.year+'</p>');
+  if(D.records.news)h+='<div class="head"><h2>ข่าวล่าสุด</h2><span>'+(guest()&&!can()?'<button class="main" data-login="news">ลงข่าว</button> ':'')+'<button data-go="news">ดูทั้งหมด</button></span></div>'+(N.length?'<div class="scroll" style="margin-bottom:44px"><table>'+NEWS_HEAD+'<tbody>'+N.slice(0,5).map(newsRow).join('')+'</tbody></table></div>':'<p class="empty" style="margin-bottom:44px">ยังไม่มีข่าวในปี '+D.year+'</p>');
   if(D.records['in']){
     h+='<div class="head"><div><h2>หนังสือรับที่ยังไม่เสร็จ</h2><p>เรียงตามกำหนดเสร็จ ข้อมูล ณ '+thai(today())+'</p></div><button data-reload>โหลดข้อมูลใหม่</button></div>';
     h+='<div class="chips">'+Object.keys(F).map(function(k){return '<button data-hf="'+k+'" aria-pressed="'+(k===homeFilter)+'">'+F[k][0]+' '+tasks.filter(F[k][1]).length+'</button>'}).join('')+'</div>';
@@ -338,7 +341,7 @@ function rows(){
 }
 function register(){
   var K=KINDS[view],sts=view==='in'?OPEN.concat(DONE,VOID):['รอแนบไฟล์','แนบไฟล์แล้ว',VOID];
-  $('view').innerHTML='<div class="head"><div><h2>ทะเบียน'+K.name+'</h2><p id="cnt"></p></div>'+(can()?'<button class="main" data-add="'+view+'">'+K.add+'</button>':guest()?'<button class="main" data-login>เข้าสู่ระบบเพื่อ'+K.add+'</button>':'')+'</div>'+
+  $('view').innerHTML='<div class="head"><div><h2>ทะเบียน'+K.name+'</h2><p id="cnt"></p></div>'+(can()?'<button class="main" data-add="'+view+'">'+K.add+'</button>':guest()?'<button class="main" data-login="'+view+'">เข้าสู่ระบบเพื่อ'+K.add+'</button>':'')+'</div>'+
   '<div class="tools"><input id="q" type="search" aria-label="ค้นหา" placeholder="ค้นหาเลข เรื่อง หน่วยงาน หรือชื่อคน" value="'+esc(filt.q)+'">'+
   '<select id="yr" aria-label="ปี">'+D.years.map(function(y){return '<option value="'+y+'"'+(y===D.year?' selected':'')+'>ปี '+y+'</option>'}).join('')+'</select>'+
   '<select id="st" aria-label="สถานะ"><option value="">ทุกสถานะ</option>'+opts(sts,filt.status)+'</select>'+
@@ -492,7 +495,7 @@ document.addEventListener('click',function(e){
   else if('close' in d)$('dlg').close();
   else if(d.hf){homeFilter=d.hf;home()}
   else if('reload' in d)refresh();
-  else if('login' in d)showLogin();
+  else if('login' in d)addAfterLogin(d.login);
   else if('people' in d){allPeople=!allPeople;home()}
   else if(d.ck){chartKind=d.ck;home()}
   else if(d.page){page=+d.page;list();window.scrollTo(0,0)}
@@ -519,8 +522,12 @@ $('view').addEventListener('change',function(e){
 });
 $('btnPass').onclick=passForm;
 $('btnOut').onclick=function(){call('logout').catch(function(){});setToken('');D=null;view='home';start()};
-$('btnIn').onclick=function(){showLogin()};
-$('btnBack').onclick=function(){$('login').hidden=true;$('app').hidden=false};
+/* กดลงข่าวตอนยังไม่ล็อกอิน: ล็อกอินเสร็จแล้วเปิดแบบฟอร์มให้ต่อเลย */
+var nextAdd='';
+function addAfterLogin(kind){nextAdd=kind;showLogin()}
+$('fab').onclick=function(){if(can())form('news');else addAfterLogin('news')};
+$('btnIn').onclick=function(){nextAdd='';showLogin()};
+$('btnBack').onclick=function(){nextAdd='';$('login').hidden=true;$('app').hidden=false};
 function start(){load().catch(function(e){if($('login').hidden)showLogin(e.message)})}
 document.addEventListener('change',function(e){var ids=e.target.dataset&&e.target.dataset.show;if(ids)ids.split(' ').forEach(function(id){$(id).type=e.target.checked?'text':'password'})});
 var adminMode=false;
@@ -541,7 +548,7 @@ function login(){
   var go=function(p){return call('login',{username:user,password:p,remember:keep})};
   return go(pw).catch(function(e){if(pw!==raw&&/ไม่ถูกต้อง/.test(e.message))return go(raw);throw e});
 }
-$('loginForm').onsubmit=function(e){e.preventDefault();submit(e.target,login,function(d){setToken(d.token);$('loginPass').value='';e.target.querySelector('button.main').disabled=false;return load()})};
+$('loginForm').onsubmit=function(e){e.preventDefault();submit(e.target,login,function(d){setToken(d.token);$('loginPass').value='';e.target.querySelector('button.main').disabled=false;return load().then(function(){var k=nextAdd;nextAdd='';if(k&&can()&&D.records[k])form(k)})})};
 try{loginMode(localStorage.getItem(MODEKEY)==='admin')}catch(e){loginMode(false)}
 if(!window.DEMO_SEND&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(window.API_URL||'')){showLogin('ยังไม่ได้ใส่ลิงก์ฐานข้อมูลในไฟล์ config.js (ต้องลงท้ายด้วย /exec)');$('loginForm').querySelector('button.main').disabled=true}
 else start();
