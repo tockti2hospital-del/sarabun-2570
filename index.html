@@ -25,6 +25,7 @@ label{display:block;font-size:15px;font-weight:500}label small{font-weight:400;c
 a{color:#12695d}
 .wrap{max-width:1240px;margin:auto;padding-inline:20px}
 header{background:var(--teal);color:#fff}
+#sync{background:var(--wash);border-bottom:1px solid var(--line);font-size:14px;color:var(--soft)}#sync .wrap{display:flex;align-items:center;gap:12px;padding-block:6px}
 .top{display:flex;gap:8px 24px;align-items:center;justify-content:space-between;padding-block:14px;flex-wrap:wrap}
 .top h1{font-size:20px}.top p{font-size:14px;color:#cfe5df}
 .top button{background:none;border-color:#6fa399;color:#fff}.top button:hover{background:#0a362f}
@@ -120,7 +121,7 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44
 }
 @media print{
  @page{size:A4 landscape;margin:12mm}
- header,.tools,.head,.pager,.act,.noprint,#fab,#toast{display:none!important}main,#view{padding:0}.wrap{max-width:none;padding:0}
+ header,.tools,.head,.pager,.act,.noprint,#sync,#fab,#toast{display:none!important}main,#view{padding:0}.wrap{max-width:none;padding:0}
  .sheetTitle{display:block;text-align:center;margin-bottom:10px;font-size:16px;font-weight:600}
  thead{display:table-header-group}tr{display:table-row;break-inside:avoid}td,th{display:table-cell!important;border:1px solid #000;padding:4px 6px;font-size:12px;color:#000;background:none}
  td .t,td.no{font-size:12px}td small{font-size:11px;color:#000}.tag{padding:0;background:none!important;color:#000!important;font-size:11px}
@@ -151,6 +152,7 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44
     </div>
     <nav id="nav" aria-label="เมนูหลัก"></nav>
   </div></header>
+  <div id="sync" role="status" hidden><div class="wrap"><span id="syncText"></span><button type="button" class="link" id="btnRetry" hidden>ลองใหม่</button></div></div>
   <main class="wrap" id="view"></main>
   <button id="fab" type="button" aria-label="ลงข่าว One Page" title="ลงข่าว One Page" hidden><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
@@ -205,24 +207,69 @@ function send(body){
   return fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()});
 }
 function call(action,payload){
-  $('busy').hidden=!(++busy);
+  $('busy').hidden=!(++busy);var sent=token;
   return new Promise(function(ok,bad){
     var end=function(){if(!--busy)$('busy').hidden=true};
     send({token:token,action:action,payload:payload||{}}).then(function(r){
       end();
       if(r&&r.ok)return ok(r.data);
-      if(r&&r.code==='LOGIN'&&action!=='login'){setToken('');if($('dlg').open)$('dlg').close();showLogin(action==='load'?'':r.error)}
+      if(r&&r.code==='LOGIN'&&action!=='login'&&sent===token){setToken('');if(action==='load'){dropSnap();D=null;stale=false;sync('')}if($('dlg').open)$('dlg').close();showLogin(action==='load'?'':r.error)}
       bad(new Error(r&&r.error||'ระบบไม่ตอบกลับ กรุณาลองใหม่'));
     },function(){end();bad(new Error(action==='login'?'ติดต่อฐานข้อมูลไม่ได้ ตรวจอินเทอร์เน็ต ลิงก์ใน config.js และการตั้งสิทธิ์เป็น ทุกคน':'เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ต แล้วโหลดข้อมูลใหม่ก่อนบันทึกซ้ำ'))});
   });
 }
-function load(year){return call('load',{year:year||(D&&D.year)}).then(function(d){D=d;loadedAt=Date.now();if(guest())setToken('');$('login').hidden=true;$('app').hidden=false;render()})}
+/* สำเนาล่าสุดในเครื่อง: เก็บเฉพาะข้อมูลที่คนไม่ล็อกอินเห็นได้อยู่แล้ว ใช้แสดงระหว่างรอ แก้ไขจากสำเนานี้ไม่ได้ */
+var SNAP='sarabun_snap',stale=false,loadNo=0;
+function publicCopy(d){
+  var o={url:window.API_URL||'',me:{role:GUEST,name:'',username:''},line:null};
+  ['settings','year','currentYear','years','people','categories','colors','photos','records','next','carry'].forEach(function(k){o[k]=d[k]});
+  return o;
+}
+function saveSnap(d){
+  try{
+    if(window.DEMO_SEND||d.settings.openAccess==='ไม่ได้')return dropSnap();
+    if(d.year===d.currentYear)localStorage.setItem(SNAP,JSON.stringify({at:Date.now(),d:publicCopy(d)}));
+  }catch(e){dropSnap()}
+}
+function dropSnap(){try{localStorage.removeItem(SNAP)}catch(e){}}
+function showSnap(){
+  try{
+    var s=JSON.parse(localStorage.getItem(SNAP)||'null');
+    if(!s||s.d.url!==(window.API_URL||''))return;
+    var t=new Date(Date.now()+7*36e5).toISOString();
+    D=s.d;D.today=t.slice(0,10);D.time=t.slice(11,16);loadedAt=Date.now();stale=s.at;
+    $('login').hidden=true;$('app').hidden=false;render();sync('กำลังอัปเดตข้อมูล…');
+  }catch(e){D=null;stale=false;dropSnap()}
+}
+function sync(t,retry){$('sync').hidden=!t;$('syncText').textContent=t||'';$('btnRetry').hidden=!retry}
+function load(year,fresh){
+  var n=++loadNo;
+  return call('load',{year:year||(!fresh&&D?D.year:undefined)}).then(function(d){
+    if(n!==loadNo)return;
+    var same=stale&&!token&&JSON.stringify(publicCopy(d))===JSON.stringify(publicCopy(D))&&d.me.role===D.me.role&&d.today===D.today;
+    D=d;loadedAt=Date.now();stale=false;sync('');saveSnap(d);
+    if(guest())setToken('');
+    if(same)return;
+    if(!$('login').hidden&&nextAdd&&guest())return; /* กำลังล็อกอินเพื่อลงข่าวอยู่ */
+    $('login').hidden=true;$('app').hidden=false;
+    var q=document.activeElement&&document.activeElement.id==='q'?$('q').selectionStart:-1;
+    render();
+    if(q>=0&&$('q')){$('q').focus();$('q').setSelectionRange(q,q)}
+  });
+}
+/* แสดงรายการที่เพิ่งบันทึกทันที แล้วค่อยโหลดข้อมูลทั้งหมดตามหลัง */
+function merge(kind,r){
+  if(!r||!D||!D.records[kind])return;
+  var put=function(L){for(var i=0;i<L.length;i++)if(L[i].id===r.id){L[i]=r;return true}};
+  if(!put(D.records[kind])&&!(kind==='in'&&put(D.carry))&&+r.year===D.year)D.records[kind].push(r);
+  render();
+}
 function showLogin(msg){$('app').hidden=true;$('login').hidden=false;$('loginErr').textContent=msg||'';$('btnBack').hidden=!D;$(adminMode?'loginPass':'loginPhone').focus()}
 
 /* ---- แสดงผล ---- */
 function order(){return ['news','in','out'].filter(function(k){return D.records[k]})}
 function render(){
-  $('org').textContent=D.settings.orgName;$('me').textContent=guest()?'':D.me.name;$('btnPass').hidden=guest()||D.me.byPhone;$('btnOut').hidden=guest();$('btnIn').hidden=!guest();
+  $('org').textContent=D.settings.orgName;$('me').textContent=guest()?'':D.me.name;$('btnPass').hidden=guest()||D.me.byPhone;$('btnOut').hidden=guest();$('btnIn').hidden=!guest()||(stale&&!!token);
   var tabs=[['home','แดชบอร์ด']].concat(order().map(function(k){return [k,KINDS[k].name]}));
   if(D.me.role===ADMIN)tabs.push(['set','ตั้งค่า']);
   if(!tabs.some(function(t){return t[0]===view}))view='home';
@@ -391,7 +438,7 @@ function form(kind,r){
   F.addEventListener('submit',function(e){e.preventDefault();
     var data={};K.fields.forEach(function(f){data[f[0]]=F.elements[f[0]].value});
     if($('f_by'))setBy($('f_by').value);
-    submit(F,function(){return call('save',{by:by,kind:kind,id:r.id,updatedAt:r.updatedAt,data:data})},function(res){if(res.lineError)setTimeout(function(){toast('บันทึกแล้ว แต่ส่ง LINE ไม่ได้: '+res.lineError)},900);return res.isNew?stamp(kind,res.record):done('บันทึกเลข '+res.record.no+' แล้ว')})});
+    submit(F,function(){return call('save',{by:by,kind:kind,id:r.id,updatedAt:r.updatedAt,data:data})},function(res){merge(kind,res.record);if(res.lineError)setTimeout(function(){toast('บันทึกแล้ว แต่ส่ง LINE ไม่ได้: '+res.lineError)},900);return res.isNew?stamp(kind,res.record):done('บันทึกเลข '+res.record.no+' แล้ว')})});
   if(mayVoid)$('vd').onclick=function(){voidForm(kind,r)};
   if(!$('dlg').open)$('dlg').showModal();
 }
@@ -409,7 +456,7 @@ function stamp(kind,r){
 function voidForm(kind,r){
   $('dlg').innerHTML='<form id="vf"><div><h2>'+(kind==='news'?'ลบข่าวเลข ':'ยกเลิกเลข ')+esc(r.no)+'</h2><p>รายการยังอยู่ในทะเบียนและขีดฆ่าไว้ เลขนี้จะไม่ถูกนำไปใช้ซ้ำ</p></div>'+byField()+'<label>เหตุผล<input id="vr" required maxlength="300" placeholder="เช่น ลงซ้ำกับเลข 012"></label><p class="err" role="alert"></p><div class="btns"><button type="button" data-close>กลับ</button><button class="main">'+(kind==='news'?'ยืนยันลบ':'ยืนยันยกเลิก')+'</button></div></form>';
   if(!$('dlg').open)$('dlg').showModal();
-  $('vf').onsubmit=function(e){e.preventDefault();if($('f_by'))setBy($('f_by').value);submit(e.target,function(){return call('voidRecord',{by:by,kind:kind,id:r.id,reason:$('vr').value})},function(){return done('ยกเลิกเลข '+r.no+' แล้ว')})};
+  $('vf').onsubmit=function(e){e.preventDefault();if($('f_by'))setBy($('f_by').value);submit(e.target,function(){return call('voidRecord',{by:by,kind:kind,id:r.id,reason:$('vr').value})},function(res){merge(kind,res.record);return done('ยกเลิกเลข '+r.no+' แล้ว')})};
 }
 
 /* ---- ตั้งค่า ---- */
@@ -524,11 +571,21 @@ $('btnPass').onclick=passForm;
 $('btnOut').onclick=function(){call('logout').catch(function(){});setToken('');D=null;view='home';start()};
 /* กดลงข่าวตอนยังไม่ล็อกอิน: ล็อกอินเสร็จแล้วเปิดแบบฟอร์มให้ต่อเลย */
 var nextAdd='';
-function addAfterLogin(kind){nextAdd=kind;showLogin()}
+function addAfterLogin(kind){nextAdd=kind;if(stale&&token)toast('กำลังอัปเดตข้อมูล แบบฟอร์มจะเปิดให้เอง');else showLogin()}
+function openNext(){var k=nextAdd;nextAdd='';if(k&&can()&&D.records[k]&&!$('dlg').open)form(k)}
 $('fab').onclick=function(){if(can())form('news');else addAfterLogin('news')};
 $('btnIn').onclick=function(){nextAdd='';showLogin()};
 $('btnBack').onclick=function(){nextAdd='';$('login').hidden=true;$('app').hidden=false};
-function start(){load().catch(function(e){if($('login').hidden)showLogin(e.message)})}
+function start(){
+  if(!D&&!window.DEMO_SEND)showSnap();
+  if(stale)sync('กำลังอัปเดตข้อมูล…');
+  var had=token;
+  load(0,true).then(function(){if(had&&D&&!guest())openNext()}).catch(function(e){
+    if(stale)sync('อัปเดตไม่ได้ กำลังแสดงข้อมูลเมื่อ '+thai(new Date(stale+7*36e5).toISOString().slice(0,10))+' '+new Date(stale+7*36e5).toISOString().slice(11,16)+' น.',true);
+    else if($('login').hidden)showLogin(e.message);
+  });
+}
+$('btnRetry').onclick=start;
 document.addEventListener('change',function(e){var ids=e.target.dataset&&e.target.dataset.show;if(ids)ids.split(' ').forEach(function(id){$(id).type=e.target.checked?'text':'password'})});
 var adminMode=false;
 function loginMode(a){
@@ -548,7 +605,7 @@ function login(){
   var go=function(p){return call('login',{username:user,password:p,remember:keep})};
   return go(pw).catch(function(e){if(pw!==raw&&/ไม่ถูกต้อง/.test(e.message))return go(raw);throw e});
 }
-$('loginForm').onsubmit=function(e){e.preventDefault();submit(e.target,login,function(d){setToken(d.token);$('loginPass').value='';e.target.querySelector('button.main').disabled=false;return load().then(function(){var k=nextAdd;nextAdd='';if(k&&can()&&D.records[k])form(k)})})};
+$('loginForm').onsubmit=function(e){e.preventDefault();submit(e.target,login,function(d){setToken(d.token);$('loginPass').value='';e.target.querySelector('button.main').disabled=false;return load().then(openNext)})};
 try{loginMode(localStorage.getItem(MODEKEY)==='admin')}catch(e){loginMode(false)}
 if(!window.DEMO_SEND&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(window.API_URL||'')){showLogin('ยังไม่ได้ใส่ลิงก์ฐานข้อมูลในไฟล์ config.js (ต้องลงท้ายด้วย /exec)');$('loginForm').querySelector('button.main').disabled=true}
 else start();
