@@ -55,9 +55,19 @@ header{background:linear-gradient(100deg,#0f4c42,#12665a 55%,#1d62ae);color:#fff
  .open #side{transform:none;visibility:visible;box-shadow:0 0 40px #0007}.open #scrim{display:block}
 }
 .mine{display:none}
-@media(max-width:699px){#me,#btnPass{display:none}.who{flex-wrap:nowrap}.who button{padding-inline:14px;white-space:nowrap}.ttl h1{font-size:18px;white-space:nowrap}.top{gap:12px}.mine{display:block;margin-top:14px;padding:14px 10px 0;border-top:1px solid #ffffff38;font-size:15px}.mine button{margin-top:6px}}
+@media(max-width:699px){#me,#btnPass{display:none}.who{flex-wrap:nowrap;flex:none}.who button{padding-inline:14px;white-space:nowrap}.ttl h1{font-size:18px;white-space:nowrap}.top{gap:12px}.mine{display:block;margin-top:14px;padding:14px 10px 0;border-top:1px solid #ffffff38;font-size:15px}.mine button{margin-top:6px}}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:22px;padding:5px;background:#dfecec;border-radius:14px;width:fit-content;max-width:100%}
 .tabs button{flex:none;border:0;background:none;border-radius:10px}.tabs button[aria-current=page]{background:#fff;color:var(--teal);font-weight:600;box-shadow:0 1px 4px #0002}
+.staffgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.staffgrid button{border:0;border-radius:18px;padding:16px;display:flex;align-items:center;gap:14px;text-align:left;background:#fff;box-shadow:0 2px 14px #0f4c4212;transition:transform .18s,box-shadow .18s}.staffgrid button:hover{transform:translateY(-3px);box-shadow:0 8px 22px #6a4ce233}
+.staffgrid .av{width:56px;height:56px;font-size:22px;background:#e6e0fb;color:#46309f}.staffgrid .n{flex:1;font-weight:500;line-height:1.35}.staffgrid small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.cnt{flex:none;display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:99px;background:#6a4ce2;color:#fff;font-weight:600;font-variant-numeric:tabular-nums}.cnt.none{background:#e9eeee;color:var(--soft)}.cnt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.certs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+.cert{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 14px #0f4c4212;display:flex;flex-direction:column}
+.cert .im{aspect-ratio:4/3;display:grid;place-items:center;background:linear-gradient(135deg,#efeafd,#fdf1d8);position:relative;color:#6a4ce2;overflow:hidden}.cert .im svg{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.cert .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.cert .bd{padding:14px 16px;display:grid;gap:3px;flex:1;align-content:start}.cert strong{font-weight:600;overflow-wrap:anywhere}.cert small{color:var(--soft);font-size:14px}.cert .ft{display:flex;gap:6px;padding:0 12px 12px;justify-content:flex-end}
+.me2{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.me2 .av{width:72px;height:72px;font-size:28px;background:#e6e0fb;color:#46309f}
+.up{border:2px dashed #a99be8;border-radius:14px;padding:16px;background:#f8f6ff}.up input{background:#fff}.up img{display:block;max-height:180px;max-width:100%;margin-top:12px;border-radius:8px}
 .soon-page{display:grid;justify-items:center;gap:14px;text-align:center;padding:64px 20px;background:#fff;border-radius:20px;box-shadow:0 2px 14px #0f4c4212}
 .soon-page .big{width:104px;height:104px;border-radius:32px;display:grid;place-items:center;background:var(--c);color:var(--on,#fff)}.soon-page .big svg{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .soon-page h2{font-size:26px}.soon-page p{color:var(--soft);max-width:46ch}
@@ -280,7 +290,7 @@ function call(action,payload){
 var SNAP='sarabun_snap',stale=false,loadNo=0;
 function publicCopy(d){
   var o={url:window.API_URL||'',me:{role:GUEST,name:'',username:''},line:null};
-  ['settings','year','currentYear','years','people','categories','colors','photos','records','next','carry'].forEach(function(k){o[k]=d[k]});
+  ['certs','settings','year','currentYear','years','people','categories','colors','photos','records','next','carry'].forEach(function(k){o[k]=d[k]});
   return o;
 }
 function saveSnap(d){
@@ -328,13 +338,15 @@ function showLogin(msg){$('app').hidden=true;$('login').hidden=false;$('loginErr
 function order(){return ['news','in','out'].filter(function(k){return D.records[k]})}
 function render(){
   $('org').textContent=D.settings.orgName;$('me').textContent=guest()?'':D.me.name;$('btnPass').hidden=guest()||D.me.byPhone;$('btnOut').hidden=guest();$('btnIn').hidden=!guest()||(stale&&!!token);
-  if(!SOON[view]&&view!=='home'&&!(view==='set'&&D.me.role===ADMIN)&&!D.records[view])view='home';
+  if(D.certs)delete SOON.hr;else SOON.hr=HR;
+  if(!SOON[view]&&view!=='home'&&view!=='hr'&&!(view==='set'&&D.me.role===ADMIN)&&!D.records[view])view='home';
   drawNav();
-  $('fab').hidden=!D.records.news||!!SOON[view]||view==='set'||D.me.role===VIEWER;
-  if(view==='home')home();else if(view==='set')settings();else if(SOON[view])soon();else register();
+  var fabT=view==='hr'?'เพิ่มใบประกาศ':'ลงข่าว One Page';$('fab').title=fabT;$('fab').setAttribute('aria-label',fabT);
+  $('fab').hidden=(view!=='hr'&&!D.records.news)||!!SOON[view]||view==='set'||D.me.role===VIEWER;
+  if(view==='home')home();else if(view==='set')settings();else if(SOON[view])soon();else if(view==='hr')hr();else register();
 }
 /* ---- เมนูด้านข้าง ---- */
-var SOON={hr:['ระบบงานบุคคล','users','#6a4ce2'],award:['งานรางวัล','cup','#f2a600','#10201c'],meet:['ระบบเอกสาร/งานประชุม','folder','#ec4647']};
+var HR=['ระบบงานบุคคล','users','#6a4ce2'],SOON={award:['งานรางวัล','cup','#f2a600','#10201c'],meet:['ระบบเอกสาร/งานประชุม','folder','#ec4647']};
 var groupOpen=true,small=window.matchMedia('(max-width:899px)');
 function navBtn(key,label,icon,color,on){
   var cur=key===view||(key==='doc'&&D.records[view]);
@@ -342,7 +354,7 @@ function navBtn(key,label,icon,color,on){
 }
 function drawNav(){
   $('logo').innerHTML=ic('shield');
-  var S=function(k){return navBtn.apply(null,[k].concat(SOON[k]))};
+  var S=function(k){return navBtn.apply(null,[k].concat(SOON[k]||HR))};
   $('nav').innerHTML=navBtn('home','ภาพรวม','grid','#257de0')+S('hr')+
     '<button data-group aria-expanded="'+groupOpen+'" aria-controls="sub3" title="ระบบงานภายในฝ่าย"><span class="ni" style="--c:#00b894;--on:#10201c">'+ic('brief')+'</span><span class="tx">ระบบงานภายในฝ่าย</span><svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
     '<div class="subnav" id="sub3"'+(groupOpen?'':' hidden')+'>'+(order().length?navBtn('doc','งานสารบรรณ','news','#f47230','#10201c'):'')+S('award')+'</div>'+S('meet')+
@@ -361,6 +373,51 @@ function soon(){
   var p=SOON[view];
   $('view').innerHTML='<div class="soon-page"><span class="big a-bob" style="--c:'+p[2]+(p[3]?';--on:'+p[3]:'')+'">'+ic(p[1])+'</span><h2>'+p[0]+'</h2><p>ยังไม่เปิดใช้งาน กำลังสรุปว่าหน้านี้จะเก็บข้อมูลอะไรบ้าง</p><button data-go="home">กลับไปภาพรวม</button></div>';
 }
+/* ---- งานบุคคล: ใบประกาศ ---- */
+var person='';
+function certsOf(n){return D.certs.filter(function(c){return c.person===n}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')})}
+function mayCert(n){return !guest()&&(D.me.role===ADMIN||(D.me.role!==VIEWER&&D.me.name===n))}
+function hr(){
+  if(person)return hrPerson();
+  var L=D.people.concat(D.certs.map(function(c){return c.person})).filter(function(n,i,a){return a.indexOf(n)===i}).sort(function(a,b){return certsOf(b).length-certsOf(a).length||a.localeCompare(b,'th')});
+  $('view').innerHTML='<div class="head"><div><h2>งานบุคคล</h2><p>'+L.length+' คน ใบประกาศ '+D.certs.length+' ใบ กดชื่อเพื่อเปิดดู</p></div>'+(D.me.role===VIEWER?'':'<button class="main" data-cert="">เพิ่มใบประกาศ</button>')+'</div><div class="staffgrid">'+
+    L.map(function(n){var k=certsOf(n).length;return '<button data-person="'+esc(n)+'">'+avatar(n)+'<span class="n">'+esc(n)+'</span><span class="cnt'+(k?'':' none')+'" title="ใบประกาศ '+k+' ใบ">'+ic('medal')+k+'</span></button>'}).join('')+'</div>';
+}
+function hrPerson(){
+  var L=certsOf(person),my=mayCert(person);
+  $('view').innerHTML='<button class="link" data-person="">‹ เจ้าหน้าที่ทั้งหมด</button><div class="head" style="margin-top:8px"><div class="me2">'+avatar(person)+'<div><h2>'+esc(person)+'</h2><p>ใบประกาศ '+L.length+' ใบ</p></div></div>'+(my?'<button class="main" data-cert="">เพิ่มใบประกาศ</button>':'')+'</div>'+
+    (L.length?'<div class="certs">'+L.map(function(c){
+      var id=(/^https:\/\/(?:drive|docs)\.google\.com\//.test(c.link)&&/[-\w]{25,}/.exec(c.link)||[])[0];
+      return '<article class="cert"><div class="im">'+ic('medal')+(id?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id='+id+'&amp;sz=w640">':'')+'</div><div class="bd"><strong>'+esc(c.title)+'</strong>'+(c.issuer?'<small>'+esc(c.issuer)+'</small>':'')+(c.date?'<small>'+thai(c.date)+'</small>':'')+link(c.link)+'</div>'+
+        (my&&c.id?'<div class="ft"><button class="ib" data-cert="'+esc(c.id)+'" title="แก้ไข" aria-label="แก้ไข '+esc(c.title)+'">'+ic('edit')+'</button><button class="ib del" data-delcert="'+esc(c.id)+'" title="ลบ" aria-label="ลบ '+esc(c.title)+'">'+ic('del')+'</button></div>':'')+'</article>'}).join('')+'</div>'
+     :'<p class="empty">ยังไม่มีใบประกาศ</p>');
+  $('view').querySelectorAll('.cert img').forEach(function(m){m.onerror=function(){m.remove()}});
+}
+/* ย่อรูปถ่ายให้เล็กลงก่อนส่ง ส่วน PDF ส่งทั้งไฟล์ */
+function certFile(f){
+  var read=function(b){return new Promise(function(ok,bad){var r=new FileReader();r.onload=function(){ok(String(r.result).split(',')[1])};r.onerror=bad;r.readAsDataURL(b)})};
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+    if(f.size>6*1024*1024)return Promise.reject(new Error('ไฟล์ PDF ใหญ่เกิน 6 MB'));
+    return read(f).then(function(d){return {type:'application/pdf',data:d}});
+  }
+  return new Promise(function(ok,bad){
+    var u=URL.createObjectURL(f),m=new Image();
+    m.onerror=function(){URL.revokeObjectURL(u);bad(new Error('เปิดไฟล์นี้ไม่ได้ ใช้ไฟล์ JPG, PNG หรือ PDF'))};
+    m.onload=function(){var s=Math.min(1,2000/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.width*s));c.height=Math.max(1,Math.round(m.height*s));var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({type:'image/jpeg',data:c.toDataURL('image/jpeg',.85).split(',')[1]})};
+    m.src=u;
+  });
+}
+function certForm(id){
+  var c=id&&D.certs.filter(function(x){return x.id===id})[0],n=!c,who=n?(person||D.me.name):c.person,admin=D.me.role===ADMIN,names=D.people.indexOf(who)<0&&(!n||!admin)?D.people.concat(who):D.people;
+  c=c||{title:'',issuer:'',date:''};
+  $('dlg').innerHTML='<form id="cf2"><h2>'+(n?'เพิ่มใบประกาศ':'แก้ไขใบประกาศ')+'</h2><label>เจ้าของใบประกาศ'+(admin?'<select id="k_p" required><option value="">เลือก</option>'+opts(names,who)+'</select>':'<input id="k_p" value="'+esc(who)+'" disabled>')+'</label>'+
+    '<div class="up"><label>'+(n?'ไฟล์ใบประกาศ':'เปลี่ยนไฟล์ <small>(ไม่บังคับ)</small>')+'<input id="k_f" type="file" accept="image/*,application/pdf"'+(n?' required':'')+'><small>ถ่ายรูปหรือเลือกไฟล์รูป/PDF ไม่เกิน 6 MB</small></label><img id="k_v" alt="" hidden></div>'+
+    '<label>ชื่อใบประกาศ<input id="k_t" value="'+esc(c.title)+'" required maxlength="300" placeholder="เช่น ผ่านการอบรมระบาดวิทยาภาคสนาม"></label><div class="grid"><label>หน่วยงานที่ให้ <small>(ไม่บังคับ)</small><input id="k_i" value="'+esc(c.issuer)+'" maxlength="200"></label><label>วันที่ได้รับ <small>(ไม่บังคับ)</small><input id="k_d" type="date" value="'+esc(c.date)+'"></label></div>'+
+    '<p class="err" role="alert"></p><div class="btns"><button type="button" data-close>ไม่บันทึก</button><button class="main">'+(n?'อัปโหลด':'บันทึก')+'</button></div></form>';
+  $('k_f').onchange=function(){var f=this.files[0],v=$('k_v');v.hidden=true;if(f&&/^image\//.test(f.type)){v.src=URL.createObjectURL(f);v.hidden=false}};
+  $('cf2').onsubmit=function(e){e.preventDefault();var p=$('k_p').value,f=$('k_f').files[0];submit(e.target,function(){return (f?certFile(f):Promise.resolve()).then(function(d){return call('saveCert',{id:c.id,updatedAt:c.updatedAt,person:p,title:$('k_t').value,issuer:$('k_i').value,date:$('k_d').value,file:d})})},function(r){person=p;view='hr';return done(r.note||'บันทึกใบประกาศแล้ว')})};
+  $('dlg').showModal();
+}
 function docTabs(){var o=order();return o.length>1?'<div class="tabs" role="group" aria-label="ทะเบียน">'+o.map(function(k){return '<button data-go="'+k+'"'+(k===view?' aria-current="page"':'')+'>'+KINDS[k].name+'</button>'}).join('')+'</div>':''}
 function dueTag(r){
   if(!r.due||r.status===DONE||r.state===VOID)return '';
@@ -369,7 +426,7 @@ function dueTag(r){
   if(n===0)return '<span class="tag soon">ครบกำหนดวันนี้</span>';
   return n<=3?'<span class="tag soon">อีก '+n+' วัน</span>':'';
 }
-var IC={grid:'<rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="5" rx="2"/><rect x="13" y="12" width="7" height="8" rx="2"/><rect x="4" y="16" width="7" height="4" rx="1.5"/>',
+var IC={medal:'<circle cx="12" cy="9" r="5.500"/><path d="M8.500 13.500L7 21l5-2.800L17 21l-1.500-7.500M10 9l1.500 1.500L14.200 7.700"/>',grid:'<rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="5" rx="2"/><rect x="13" y="12" width="7" height="8" rx="2"/><rect x="4" y="16" width="7" height="4" rx="1.5"/>',
 users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/>',
 brief:'<rect x="3" y="7" width="18" height="13" rx="2.500"/><path d="M8.500 7V4.500h7V7M3 12.500h18M12 11v3"/>',cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500C3.500 9 5 10.500 7.500 11M17 5.500h3.500C20.500 9 19 10.500 16.500 11M12 14v3.500M8 20.500h8M9.500 17.500h5"/>',
 folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 13h8M8 16.500h5"/>',
@@ -526,6 +583,7 @@ function form(kind,r){
     var pick=t==='person'?D.people:t==='cat'?D.categories:Array.isArray(t)?t:null;
     if(pick){if(v&&pick.indexOf(v)<0)pick=pick.concat(v);c='<select'+at+'>'+(Array.isArray(t)?'':'<option value="">'+(f[3]?'เลือก':'ยังไม่ระบุ')+'</option>')+opts(pick,v)+'</select>'}
     else if(t==='area')c='<textarea rows="2" maxlength="1000"'+at+'>'+esc(v)+'</textarea>';
+    else if(t==='url'&&!ro&&D.certs&&!guest())c='<input type="url" value="'+esc(v)+'"'+at+' placeholder="วางลิงก์ หรือเลือกไฟล์ด้านล่าง"><input type="file" id="f_file" aria-label="เลือกไฟล์เพื่ออัปโหลด" accept="image/*,application/pdf" style="margin-top:8px"><small>เลือกไฟล์รูปหรือ PDF ไม่เกิน 6 MB ระบบเก็บเข้า Google Drive และใส่ลิงก์ให้เอง</small>';
     else c='<input type="'+t+'" value="'+esc(v)+'"'+at+(t==='url'?' placeholder="https:&#47;&#47;"':t==='text'?' maxlength="1000"':'')+'>';
     return '<label'+(t==='area'||t==='url'?' class="wide"':'')+'>'+f[1]+(f[3]?'':' <small>(ไม่บังคับ)</small>')+c+(t==='date'?'<small data-th="'+id+'">'+thai(v)+'</small>':'')+'</label>'}).join('');
   var mayVoid=!isNew&&canVoid(r);
@@ -537,7 +595,13 @@ function form(kind,r){
   F.addEventListener('submit',function(e){e.preventDefault();
     var data={};K.fields.forEach(function(f){data[f[0]]=F.elements[f[0]].value});
     if($('f_by'))setBy($('f_by').value);
-    submit(F,function(){return call('save',{by:by,kind:kind,id:r.id,updatedAt:r.updatedAt,data:data})},function(res){merge(kind,res.record);if(res.lineError)setTimeout(function(){toast('บันทึกแล้ว แต่ส่ง LINE ไม่ได้: '+res.lineError)},900);return res.isNew?stamp(kind,res.record):done('บันทึกเลข '+res.record.no+' แล้ว')})});
+    submit(F,function(){
+      var go=function(){return call('save',{by:by,kind:kind,id:r.id,updatedAt:r.updatedAt,data:data})},f=$('f_file')&&$('f_file').files[0];
+      if(!f)return go();
+      return certFile(f).then(function(d){return call('upload',{kind:kind,title:data.title,file:d})}).then(function(u){
+        data.link=$('f_link').value=u.link;$('f_file').value=''; /* ถ้าบันทึกพลาด กดซ้ำได้โดยไม่อัปโหลดอีก */
+        if(u.note)setTimeout(function(){toast(u.note)},1200);return go()});
+    },function(res){merge(kind,res.record);if(res.lineError)setTimeout(function(){toast('บันทึกแล้ว แต่ส่ง LINE ไม่ได้: '+res.lineError)},900);return res.isNew?stamp(kind,res.record):done('บันทึกเลข '+res.record.no+' แล้ว')})});
   if(mayVoid)$('vd').onclick=function(){voidForm(kind,r)};
   if(!$('dlg').open)$('dlg').showModal();
 }
@@ -559,6 +623,13 @@ function voidForm(kind,r){
 }
 
 /* ---- ตั้งค่า ---- */
+function driveBox(){
+  var v=D.drive;if(!v)return '';
+  var late=!v.backupAt||Date.now()-Date.parse(v.backupAt.replace(' ','T')+':00+07:00')>2*864e5;
+  return '<h3 style="margin-top:20px">ที่เก็บไฟล์ (Google Drive)</h3><p>'+(v.id?'<span class="tag done">'+(v.custom?'โฟลเดอร์ของฝ่าย':'โฟลเดอร์ของระบบ')+'</span> <a href="https://drive.google.com/drive/folders/'+esc(v.id)+'" target="_blank" rel="noopener">'+esc(v.name||'เปิดโฟลเดอร์')+'</a>':'<span class="tag">ยังไม่ได้สร้าง</span>')+'</p>'+
+    '<form id="df"><label>ลิงก์โฟลเดอร์ของฝ่าย<input id="dl" type="url" value="'+(v.custom?'https://drive.google.com/drive/folders/'+esc(v.id):'')+'" placeholder="https://drive.google.com/drive/folders/..."><small>ต้องแชร์โฟลเดอร์ให้บัญชีเจ้าของชีตเป็น ผู้แก้ไข ก่อน เว้นว่างเพื่อใช้โฟลเดอร์ที่ระบบสร้างให้ ไฟล์เดิมจะไม่ถูกย้าย</small></label><p class="err" role="alert"></p><button class="main" style="margin-top:10px">บันทึกที่เก็บไฟล์</button></form>'+
+    '<h3 style="margin-top:20px">สำรองข้อมูล</h3><p><span class="tag '+(late?'soon':'done')+'">'+(v.backupAt?'ล่าสุด '+thai(v.backupAt.slice(0,10))+' '+esc(v.backupAt.slice(11,16))+' น.':'ยังไม่เคยสำรอง')+'</span></p><p><small>'+(v.backupOn?'สำรองให้เองทุกคืน เก็บ 30 ชุดล่าสุด':'กดปุ่มนี้ครั้งแรกเพื่อเปิดการสำรองทุกคืน')+' อยู่ใน Google Drive ส่วนตัวของเจ้าของชีต</small></p><div><button data-backup>สำรองตอนนี้</button></div>';
+}
 function lineBox(){
   var L=D.line||{};
   return '<p>'+(L.token&&L.group?'<span class="tag done">เชื่อมกลุ่มแล้ว</span>':L.token?'<span class="tag soon">เหลือผูกกลุ่ม</span>':'<span class="tag">ยังไม่ได้เชื่อม</span>')+'</p>'+
@@ -588,11 +659,12 @@ function settings(){
    yn('useIn','ใช้ทะเบียนหนังสือรับ')+yn('useOut','ใช้ทะเบียนหนังสือส่ง')+yn('useNews','ใช้ทะเบียนข่าว')+'</div><p class="err" role="alert"></p><div><button class="main">บันทึกการตั้งค่า</button></div></form></section>'+
    '<section><h3>เจ้าหน้าที่</h3><p><small>ล็อกอินด้วยเบอร์โทร เพิ่มทีละคนที่นี่ หรือวางรายชื่อและเบอร์ใน Google ชีต แผ่น "เจ้าหน้าที่"</small></p><div id="sl">กำลังโหลด</div><div><button data-staff="">เพิ่มเจ้าหน้าที่</button></div>'+
    '<h3 style="margin-top:20px">ประเภทข่าว</h3><div>'+(D.categories.map(function(c){return '<div class="row">'+badge(c)+'<span><button class="link" data-rencat="'+esc(c)+'" aria-label="แก้ไข '+esc(c)+'">แก้ไข</button><button class="link" data-delcat="'+esc(c)+'" aria-label="ลบ '+esc(c)+'">ลบ</button></span></div>'}).join('')||'ยังไม่มีประเภทข่าว')+'</div><form id="cf"><div class="row add"><input id="cn" aria-label="ชื่อประเภทข่าวใหม่" placeholder="ชื่อประเภทข่าวใหม่" required maxlength="80"><button class="main">เพิ่ม</button></div><p class="err" role="alert"></p></form>'+
-   '<h3 style="margin-top:20px">แจ้งเตือนกลุ่ม LINE</h3>'+lineBox()+
+   driveBox()+'<h3 style="margin-top:20px">แจ้งเตือนกลุ่ม LINE</h3>'+lineBox()+
    '<h3 style="margin-top:20px">บัญชีผู้ดูแล</h3><div id="ul">กำลังโหลด</div><div><button data-user="">เพิ่มบัญชี</button></div></section></div>';
   $('sf').onsubmit=function(e){e.preventDefault();var v={};[].forEach.call(e.target.elements,function(x){if(x.name)v[x.name]=x.value});submit(e.target,function(){return call('saveSettings',{values:v})},function(){toast('บันทึกการตั้งค่าแล้ว');return refresh()})};
   $('cf').onsubmit=function(e){e.preventDefault();submit(e.target,function(){return call('addCategory',{name:$('cn').value})},refresh)};
   if($('lf'))$('lf').onsubmit=function(e){e.preventDefault();submit(e.target,function(){return call('lineToken',{token:$('lt').value})},function(r){toast('เชื่อมบอต '+r.bot+' แล้ว');return refresh()})};
+  if($('df'))$('df').onsubmit=function(e){e.preventDefault();submit(e.target,function(){return call('saveFolder',{link:$('dl').value})},function(){toast('บันทึกที่เก็บไฟล์แล้ว');return refresh()})};
   call('listStaff').then(function(u){if(!D)return;settings.staff=u;if($('sl'))$('sl').innerHTML=u.map(function(x,i){return '<div class="row"><span class="by">'+avatar(x.name)+'<span>'+esc(x.name)+'<br><small>'+esc(x.phone||'ไม่มีเบอร์')+(x.active===VOID?' · ปิดแล้ว':'')+(x.issue?' <span class="tag late">'+esc(x.issue)+'</span>':'')+'</small></span></span><button class="link" data-staff="'+i+'">แก้ไข</button></div>'}).join('')||'<p class="empty">ยังไม่มีรายชื่อ</p>'}).catch(function(e){toast(e.message)});
   call('listUsers').then(function(u){if(!D)return;settings.users=u;if($('ul'))$('ul').innerHTML=u.map(function(x,i){return '<div class="row"><span>'+esc(x.name)+'<br><small>'+esc(x.username)+' · '+esc(x.role)+(x.active===VOID?' · ปิดบัญชีแล้ว':'')+'</small></span><button class="link" data-user="'+i+'">แก้ไข</button></div>'}).join('')}).catch(function(e){toast(e.message)});
 }
@@ -634,8 +706,12 @@ function passForm(){
 /* ---- ปุ่มต่าง ๆ ---- */
 document.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;var d=b.dataset;
-  if('go' in d){view=d.go==='doc'?(D.records[view]?view:order()[0]):d.go;page=1;filt={q:'',status:d.st||'',cat:d.cat||''};closeNav();render();window.scrollTo(0,0)}
+  if('go' in d){view=d.go==='doc'?(D.records[view]?view:order()[0]):d.go;page=1;filt={q:'',status:d.st||'',cat:d.cat||''};person='';closeNav();render();window.scrollTo(0,0)}
   else if('group' in d){if(!small.matches&&$('app').classList.contains('min')){setMin(false);groupOpen=true}else groupOpen=!groupOpen;drawNav();$('nav').querySelector('[data-group]').focus()}
+  else if('backup' in d){b.disabled=true;call('backupNow').then(function(){toast('สำรองข้อมูลแล้ว');return refresh()}).catch(function(x){toast(x.message);b.disabled=false})}
+  else if('person' in d){person=d.person;hr();window.scrollTo(0,0)}
+  else if('cert' in d)openCert(d.cert);
+  else if(d.delcert){if(d.sure){b.disabled=true;call('deleteCert',{id:d.delcert}).then(function(){toast('ลบใบประกาศแล้ว');return refresh()}).catch(function(x){toast(x.message);b.disabled=false})}else{d.sure=1;b.textContent='กดอีกครั้งเพื่อลบ'}}
   else if('pass' in d){closeNav();passForm()}
   else if('setlogin' in d){closeNav();nextView='set';if(stale&&token)toast('กำลังอัปเดตข้อมูล รอสักครู่');else{loginMode(true);showLogin()}}
   else if(d.add)form(d.add);
@@ -676,8 +752,9 @@ var nextAdd='',nextView='';
 function addAfterLogin(kind){nextAdd=kind;nextView='';if(stale&&token)toast('กำลังอัปเดตข้อมูล แบบฟอร์มจะเปิดให้เอง');else showLogin()}
 function openNext(){
   var v=nextView;nextView='';if(v==='set'&&D.me.role===ADMIN&&view!=='set'){view='set';render()}
-  var k=nextAdd;nextAdd='';if(k&&can()&&D.records[k]&&!$('dlg').open)form(k)}
-$('fab').onclick=function(){if(can())form('news');else addAfterLogin('news')};
+  var k=nextAdd;nextAdd='';if(k==='cert'&&D.certs&&D.me.role!==VIEWER)certForm('');else if(k&&can()&&D.records[k]&&!$('dlg').open)form(k)}
+function openCert(id){if(guest())addAfterLogin('cert');else certForm(id)}
+$('fab').onclick=function(){if(view==='hr')openCert('');else if(can())form('news');else addAfterLogin('news')};
 $('btnIn').onclick=function(){nextAdd=nextView='';showLogin()};
 $('btnBack').onclick=function(){nextAdd=nextView='';$('login').hidden=true;$('app').hidden=false};
 function start(){
