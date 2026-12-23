@@ -68,6 +68,22 @@ header{background:linear-gradient(100deg,#0f4c42,#12665a 55%,#1d62ae);color:#fff
 .cert .bd{padding:14px 16px;display:grid;gap:3px;flex:1;align-content:start}.cert strong{font-weight:600;overflow-wrap:anywhere}.cert small{color:var(--soft);font-size:14px}.cert .ft{display:flex;gap:6px;padding:0 12px 12px;justify-content:flex-end}
 .me2{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.me2 .av{width:72px;height:72px;font-size:28px;background:#e6e0fb;color:#46309f}
 .up{border:2px dashed #a99be8;border-radius:14px;padding:16px;background:#f8f6ff}.up input{background:#fff}.up img{display:block;max-height:180px;max-width:100%;margin-top:12px;border-radius:8px}
+.sys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 2px 14px #0f4c421a;display:flex;flex-direction:column}.panel.full{grid-column:1/-1}
+.panel>.ph{display:flex;align-items:center;gap:14px;padding:14px 18px;color:var(--on,#fff);background:linear-gradient(110deg,var(--c),color-mix(in srgb,var(--c) 76%,var(--mx,#000)))}
+.ph .pic{width:50px;height:50px}.ph h3{font-size:20px;flex:1}.ph button{border:0;border-radius:99px;background:#fff;color:#14211e;font-weight:500;padding-inline:18px;white-space:nowrap}.ph button:hover{background:#ffffffd9}
+.panel>.pb{padding:18px;display:grid;gap:18px;flex:1;align-content:start}.pb.split{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px 32px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;align-content:start}
+.kpi>*{border:0;border-radius:14px;padding:12px 14px;text-align:left;display:grid;align-content:start;background:color-mix(in srgb,var(--c) 17%,#fff);line-height:1.3}button.kp:hover{background:color-mix(in srgb,var(--c) 28%,#fff)}
+.kpi b{color:color-mix(in srgb,var(--c) 82%,#000);font-size:32px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}.kpi span{font-size:14px;color:#3d4c48}
+.pb h4{margin:0 0 8px;font-size:15px;font-weight:600}.pb .cols{height:130px}.pb .mon{font-size:13px}
+.bar1{display:flex;gap:2px;height:16px;margin-bottom:10px;border-radius:6px;overflow:hidden}.bar1 i{background:var(--c,#6b7774);min-width:3px}
+.lst{display:grid;gap:2px}.lst button{border:0;border-radius:12px;background:none;display:flex;gap:12px;align-items:center;text-align:left;padding:7px 8px;width:100%}.lst button:hover{background:var(--wash)}.lst .tx{flex:1;line-height:1.35;overflow-wrap:anywhere}.lst small{display:block;color:var(--soft);font-size:14px}
+.wait{display:flex;align-items:center;gap:14px;color:var(--soft);padding:10px 0}
+.hrtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:28px}.two section{background:#fff;border-radius:20px;padding:22px;box-shadow:0 2px 14px #0f4c4212}.two h3{font-size:19px;margin-bottom:12px}.two .cols{height:190px}
+@media(max-width:900px){.sys,.two,.pb.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.ph h3{font-size:18px}.ph button{padding-inline:13px}.panel>.ph{padding:12px;gap:10px}}
 .soon-page{display:grid;justify-items:center;gap:14px;text-align:center;padding:64px 20px;background:#fff;border-radius:20px;box-shadow:0 2px 14px #0f4c4212}
 .soon-page .big{width:104px;height:104px;border-radius:32px;display:grid;place-items:center;background:var(--c);color:var(--on,#fff)}.soon-page .big svg{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .soon-page h2{font-size:26px}.soon-page p{color:var(--soft);max-width:46ch}
@@ -215,7 +231,7 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44
   <header><div class="wrap">
     <div class="top">
       <button type="button" id="btnNav" aria-controls="side" aria-label="เปิดหรือปิดเมนู"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-      <div class="ttl"><h1>ระบบสารบรรณ</h1><p id="org"></p></div>
+      <div class="ttl"><h1>ระบบงานภายใน</h1><p id="org"></p></div>
       <div class="who"><span id="me"></span><button id="btnPass">เปลี่ยนรหัส</button><button id="btnOut">ออก</button><button id="btnIn">เข้าสู่ระบบ</button></div>
     </div>
   </div></header>
@@ -339,17 +355,17 @@ function order(){return ['news','in','out'].filter(function(k){return D.records[
 function render(){
   $('org').textContent=D.settings.orgName;$('me').textContent=guest()?'':D.me.name;$('btnPass').hidden=guest()||D.me.byPhone;$('btnOut').hidden=guest();$('btnIn').hidden=!guest()||(stale&&!!token);
   if(D.certs)delete SOON.hr;else SOON.hr=HR;
-  if(!SOON[view]&&view!=='home'&&view!=='hr'&&!(view==='set'&&D.me.role===ADMIN)&&!D.records[view])view='home';
+  if(!SOON[view]&&view!=='home'&&!(isHr()&&D.certs)&&!(view==='doc'&&order().length)&&!(view==='set'&&D.me.role===ADMIN)&&!D.records[view])view='home';
   drawNav();
-  var fabT=view==='hr'?'เพิ่มใบประกาศ':'ลงข่าว One Page';$('fab').title=fabT;$('fab').setAttribute('aria-label',fabT);
-  $('fab').hidden=(view!=='hr'&&!D.records.news)||!!SOON[view]||view==='set'||D.me.role===VIEWER;
-  if(view==='home')home();else if(view==='set')settings();else if(SOON[view])soon();else if(view==='hr')hr();else register();
+  var fabT=isHr()?'เพิ่มใบประกาศ':'ลงข่าว One Page';$('fab').title=fabT;$('fab').setAttribute('aria-label',fabT);
+  $('fab').hidden=(!isHr()&&!D.records.news)||!!SOON[view]||view==='set'||D.me.role===VIEWER;
+  if(view==='home')home();else if(view==='doc')docHome();else if(view==='set')settings();else if(SOON[view])soon();else if(view==='hr')hrHome();else if(view==='hrlist')hr();else register();
 }
 /* ---- เมนูด้านข้าง ---- */
 var HR=['ระบบงานบุคคล','users','#6a4ce2'],SOON={award:['งานรางวัล','cup','#f2a600','#10201c'],meet:['ระบบเอกสาร/งานประชุม','folder','#ec4647']};
 var groupOpen=true,small=window.matchMedia('(max-width:899px)');
 function navBtn(key,label,icon,color,on){
-  var cur=key===view||(key==='doc'&&D.records[view]);
+  var cur=key===view||(key==='doc'&&D.records[view])||(key==='hr'&&isHr());
   return '<button '+(key==='set'&&D.me.role!==ADMIN?'data-setlogin':'data-go="'+key+'"')+(cur?' aria-current="page"':'')+' title="'+label+'"><span class="ni" style="--c:'+color+(on?';--on:'+on:'')+'">'+ic(icon)+'</span><span class="tx">'+label+'</span></button>';
 }
 function drawNav(){
@@ -375,24 +391,28 @@ function soon(){
 }
 /* ---- งานบุคคล: ใบประกาศ ---- */
 var person='';
+function isHr(){return view==='hr'||view==='hrlist'}
 function certsOf(n){return D.certs.filter(function(c){return c.person===n}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')})}
 function mayCert(n){return !guest()&&(D.me.role===ADMIN||(D.me.role!==VIEWER&&D.me.name===n))}
 function hr(){
   if(person)return hrPerson();
   var L=D.people.concat(D.certs.map(function(c){return c.person})).filter(function(n,i,a){return a.indexOf(n)===i}).sort(function(a,b){return certsOf(b).length-certsOf(a).length||a.localeCompare(b,'th')});
-  $('view').innerHTML='<div class="head"><div><h2>งานบุคคล</h2><p>'+L.length+' คน ใบประกาศ '+D.certs.length+' ใบ กดชื่อเพื่อเปิดดู</p></div>'+(D.me.role===VIEWER?'':'<button class="main" data-cert="">เพิ่มใบประกาศ</button>')+'</div><div class="staffgrid">'+
+  $('view').innerHTML=hrTabs()+'<div class="head"><div><h2>รายชื่อและใบประกาศ</h2><p>'+L.length+' คน ใบประกาศ '+D.certs.length+' ใบ กดชื่อเพื่อเปิดดู</p></div>'+(D.me.role===VIEWER?'':'<button class="main" data-cert="">เพิ่มใบประกาศ</button>')+'</div><div class="staffgrid">'+
     L.map(function(n){var k=certsOf(n).length;return '<button data-person="'+esc(n)+'">'+avatar(n)+'<span class="n">'+esc(n)+'</span><span class="cnt'+(k?'':' none')+'" title="ใบประกาศ '+k+' ใบ">'+ic('medal')+k+'</span></button>'}).join('')+'</div>';
 }
 function hrPerson(){
   var L=certsOf(person),my=mayCert(person);
-  $('view').innerHTML='<button class="link" data-person="">‹ เจ้าหน้าที่ทั้งหมด</button><div class="head" style="margin-top:8px"><div class="me2">'+avatar(person)+'<div><h2>'+esc(person)+'</h2><p>ใบประกาศ '+L.length+' ใบ</p></div></div>'+(my?'<button class="main" data-cert="">เพิ่มใบประกาศ</button>':'')+'</div>'+
-    (L.length?'<div class="certs">'+L.map(function(c){
-      var id=(/^https:\/\/(?:drive|docs)\.google\.com\//.test(c.link)&&/[-\w]{25,}/.exec(c.link)||[])[0];
-      return '<article class="cert"><div class="im">'+ic('medal')+(id?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id='+id+'&amp;sz=w640">':'')+'</div><div class="bd"><strong>'+esc(c.title)+'</strong>'+(c.issuer?'<small>'+esc(c.issuer)+'</small>':'')+(c.date?'<small>'+thai(c.date)+'</small>':'')+link(c.link)+'</div>'+
-        (my&&c.id?'<div class="ft"><button class="ib" data-cert="'+esc(c.id)+'" title="แก้ไข" aria-label="แก้ไข '+esc(c.title)+'">'+ic('edit')+'</button><button class="ib del" data-delcert="'+esc(c.id)+'" title="ลบ" aria-label="ลบ '+esc(c.title)+'">'+ic('del')+'</button></div>':'')+'</article>'}).join('')+'</div>'
-     :'<p class="empty">ยังไม่มีใบประกาศ</p>');
-  $('view').querySelectorAll('.cert img').forEach(function(m){m.onerror=function(){m.remove()}});
+  $('view').innerHTML=hrTabs()+'<button class="link" data-person="">‹ เจ้าหน้าที่ทั้งหมด</button><div class="head" style="margin-top:8px"><div class="me2">'+avatar(person)+'<div><h2>'+esc(person)+'</h2><p>ใบประกาศ '+L.length+' ใบ</p></div></div>'+(my?'<button class="main" data-cert="">เพิ่มใบประกาศ</button>':'')+'</div>'+
+    (L.length?'<div class="certs">'+L.map(function(c){return certCard(c,my)}).join('')+'</div>':'<p class="empty">ยังไม่มีใบประกาศ</p>');
+  dropBroken();
 }
+function certCard(c,my,named){
+  var id=(/^https:\/\/(?:drive|docs)\.google\.com\//.test(c.link)&&/[-\w]{25,}/.exec(c.link)||[])[0];
+  return '<article class="cert"><div class="im">'+ic('medal')+(id?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id='+id+'&amp;sz=w640">':'')+'</div><div class="bd"><strong>'+esc(c.title)+'</strong>'+(named?'<small>'+esc(c.person)+'</small>':'')+(c.issuer?'<small>'+esc(c.issuer)+'</small>':'')+(c.date?'<small>'+thai(c.date)+'</small>':'')+link(c.link)+'</div>'+
+    (my&&c.id?'<div class="ft"><button class="ib" data-cert="'+esc(c.id)+'" title="แก้ไข" aria-label="แก้ไข '+esc(c.title)+'">'+ic('edit')+'</button><button class="ib del" data-delcert="'+esc(c.id)+'" title="ลบ" aria-label="ลบ '+esc(c.title)+'">'+ic('del')+'</button></div>':'')+'</article>';
+}
+/* รูปตัวอย่างจาก Drive ที่โหลดไม่ได้ ให้เหลือไอคอน */
+function dropBroken(){$('view').querySelectorAll('.cert img').forEach(function(m){m.onerror=function(){m.remove()}})}
 /* ย่อรูปถ่ายให้เล็กลงก่อนส่ง ส่วน PDF ส่งทั้งไฟล์ */
 function certFile(f){
   var read=function(b){return new Promise(function(ok,bad){var r=new FileReader();r.onload=function(){ok(String(r.result).split(',')[1])};r.onerror=bad;r.readAsDataURL(b)})};
@@ -415,10 +435,13 @@ function certForm(id){
     '<label>ชื่อใบประกาศ<input id="k_t" value="'+esc(c.title)+'" required maxlength="300" placeholder="เช่น ผ่านการอบรมระบาดวิทยาภาคสนาม"></label><div class="grid"><label>หน่วยงานที่ให้ <small>(ไม่บังคับ)</small><input id="k_i" value="'+esc(c.issuer)+'" maxlength="200"></label><label>วันที่ได้รับ <small>(ไม่บังคับ)</small><input id="k_d" type="date" value="'+esc(c.date)+'"></label></div>'+
     '<p class="err" role="alert"></p><div class="btns"><button type="button" data-close>ไม่บันทึก</button><button class="main">'+(n?'อัปโหลด':'บันทึก')+'</button></div></form>';
   $('k_f').onchange=function(){var f=this.files[0],v=$('k_v');v.hidden=true;if(f&&/^image\//.test(f.type)){v.src=URL.createObjectURL(f);v.hidden=false}};
-  $('cf2').onsubmit=function(e){e.preventDefault();var p=$('k_p').value,f=$('k_f').files[0];submit(e.target,function(){return (f?certFile(f):Promise.resolve()).then(function(d){return call('saveCert',{id:c.id,updatedAt:c.updatedAt,person:p,title:$('k_t').value,issuer:$('k_i').value,date:$('k_d').value,file:d})})},function(r){person=p;view='hr';return done(r.note||'บันทึกใบประกาศแล้ว')})};
+  $('cf2').onsubmit=function(e){e.preventDefault();var p=$('k_p').value,f=$('k_f').files[0];submit(e.target,function(){return (f?certFile(f):Promise.resolve()).then(function(d){return call('saveCert',{id:c.id,updatedAt:c.updatedAt,person:p,title:$('k_t').value,issuer:$('k_i').value,date:$('k_d').value,file:d})})},function(r){person=p;view='hrlist';return done(r.note||'บันทึกใบประกาศแล้ว')})};
   $('dlg').showModal();
 }
-function docTabs(){var o=order();return o.length>1?'<div class="tabs" role="group" aria-label="ทะเบียน">'+o.map(function(k){return '<button data-go="'+k+'"'+(k===view?' aria-current="page"':'')+'>'+KINDS[k].name+'</button>'}).join('')+'</div>':''}
+/* แต่ละระบบงานเริ่มที่แดชบอร์ด แล้วเข้าหน้าจัดการข้อมูลจากแถบนี้ */
+function tabs(L){return '<div class="tabs" role="group" aria-label="หน้าในระบบงาน">'+L.map(function(t){return '<button data-go="'+t[0]+'"'+(t[0]===view?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('')+'</div>'}
+function docTabs(){return tabs([['doc','แดชบอร์ด']].concat(order().map(function(k){return [k,'ทะเบียน'+KINDS[k].name]})))}
+function hrTabs(){return tabs([['hr','แดชบอร์ด'],['hrlist','รายชื่อและใบประกาศ']])}
 function dueTag(r){
   if(!r.due||r.status===DONE||r.state===VOID)return '';
   var n=days(r.due);
@@ -467,19 +490,27 @@ function people(N){
     var x=by[p];return '<div>'+avatar(p)+'<span class="n">'+esc(p)+'</span><b>'+x.n+'</b><div class="stk" style="width:'+(x.n/max*100)+'%">'+split(x.c).map(function(s){return '<i class="'+cc(s[0])+'" style="flex:'+s[1]+'" title="'+esc(s[0])+' '+s[1]+' ข่าว"></i>'}).join('')+'</div></div>'}).join('')+'</div>'+
     (L.length>8?'<button data-people>'+(allPeople?'แสดง 8 คนแรก':'แสดงครบ '+L.length+' คน')+'</button>':'')+'</section>';
 }
-function charts(live){
+function yearPick(){return '<select id="yr" aria-label="ปี" style="width:auto">'+D.years.map(function(y){return '<option value="'+y+'"'+(y===D.year?' selected':'')+'>ปี '+y+'</option>'}).join('')+'</select>'}
+/* แท่งกราฟขยับขึ้นเฉพาะครั้งแรกที่เปิดแต่ละหน้า */
+function grow(k){$('view').classList.toggle('fresh',!grow[k]);grow[k]=true}
+function live(k){return (D.records[k]||[]).filter(function(r){return r.state!==VOID})}
+/* n = จำนวนแต่ละแท่ง, seg = แยกตามสี, name = ชื่อแกน, now = แท่งปัจจุบัน */
+function bars(n,seg,name,unit,now){
+  var max=Math.max.apply(null,n.concat(1)),col=' style="grid-template-columns:repeat('+n.length+',minmax(0,1fr))"';
+  return '<div class="cols"'+col+' role="img" aria-label="'+n.map(function(v,i){return name(i)+' '+v+unit}).join(', ')+'">'+n.map(function(v,i){return '<div title="'+name(i)+' '+v+unit+'">'+(v?v+'<i style="height:'+(v/max*82)+'%">'+seg[i].map(function(s){return '<u class="'+s[0]+'" style="flex:'+s[1]+'"'+(s[2]?' title="'+esc(s[2])+' '+s[1]+unit+'"':'')+'></u>'}).join('')+'</i>':'')+'</div>'}).join('')+'</div>'+
+    '<div class="mon"'+col+' aria-hidden="true">'+n.map(function(v,i){return '<span'+(i===now?' class="now"':'')+'>'+name(i)+'</span>'}).join('')+'</div>';
+}
+function monthBars(kind){
+  var first=D.settings.yearMode==='งบประมาณ'?9:0,n=[],seg=[],isN=kind==='news',i;
+  for(i=0;i<12;i++){n.push(0);seg.push({})}
+  live(kind).forEach(function(r){var m=(+r.date.slice(5,7)-1-first+12)%12,k=isN?r.category:'';n[m]++;seg[m][k]=(seg[m][k]||0)+1});
+  return bars(n,seg.map(function(o){return split(o).map(function(s){return [isN?cc(s[0]):'c3',s[1],s[0]]})}),function(i){return MON[(i+first)%12]},isN?' ข่าว':' เรื่อง',D.year===D.currentYear?(+today().slice(5,7)-1-first+12)%12:-1);
+}
+function charts(){
   var kinds=Object.keys(D.records);if(!kinds.length)return '';
   if(kinds.indexOf(chartKind)<0)chartKind=kinds[0];
-  var first=D.settings.yearMode==='งบประมาณ'?9:0,n=[],L=live(chartKind),now=today();
-  for(var i=0;i<12;i++)n.push(0);
-  var seg=n.map(function(){return {}}),isN=chartKind==='news';
-  L.forEach(function(r){var m=(+r.date.slice(5,7)-1-first+12)%12,k=isN?r.category:'';n[m]++;seg[m][k]=(seg[m][k]||0)+1});
-  var max=Math.max.apply(null,n.concat(1)),cur=D.year===D.currentYear?(+now.slice(5,7)-1-first+12)%12:-1;
-  var name=function(i){return MON[(i+first)%12]},unit=chartKind==='news'?' ข่าว':' เรื่อง';
   var h='<div class="charts"><section><h3>จำนวน'+KINDS[chartKind].name+(chartKind==='news'?' ':'')+'รายเดือน</h3><p>นับตามวันที่'+(chartKind==='news'?'เผยแพร่':chartKind==='in'?'รับ':'ส่ง')+' ไม่รวมเลขที่ยกเลิก</p>'+
-    (kinds.length>1?'<div class="chips">'+['news','in','out'].filter(function(k){return kinds.indexOf(k)>=0}).map(function(k){return '<button data-ck="'+k+'" aria-pressed="'+(k===chartKind)+'">'+KINDS[k].name+'</button>'}).join('')+'</div>':'')+
-    '<div class="cols" role="img" aria-label="'+n.map(function(v,i){return name(i)+' '+v+unit}).join(', ')+'">'+n.map(function(v,i){return '<div title="'+name(i)+' '+v+unit+'">'+(v?v+'<i style="height:'+(v/max*82)+'%">'+split(seg[i]).map(function(s){return '<u class="'+(isN?cc(s[0]):'c3')+'" style="flex:'+s[1]+'"'+(isN?' title="'+esc(s[0])+' '+s[1]+' ข่าว"':'')+'></u>'}).join('')+'</i>':'')+'</div>'}).join('')+'</div>'+
-    '<div class="mon" aria-hidden="true">'+n.map(function(v,i){return '<span'+(i===cur?' class="now"':'')+'>'+name(i)+'</span>'}).join('')+'</div></section>';
+    (kinds.length>1?'<div class="chips">'+['news','in','out'].filter(function(k){return kinds.indexOf(k)>=0}).map(function(k){return '<button data-ck="'+k+'" aria-pressed="'+(k===chartKind)+'">'+KINDS[k].name+'</button>'}).join('')+'</div>':'')+monthBars(chartKind)+'</section>';
   if(D.records.news){
     var c={};D.categories.forEach(function(x){c[x]=0});
     live('news').forEach(function(r){c[r.category]=(c[r.category]||0)+1});
@@ -490,7 +521,7 @@ function charts(live){
   }
   return h+'</div>';
 }
-function home(){
+function docHome(){
   var tasks=(D.records['in']||[]).concat(D.carry).filter(function(r){return r.state!==VOID&&r.status!==DONE});
   tasks.sort(function(a,b){return (a.due||'9999').localeCompare(b.due||'9999')||URG.indexOf(b.urgency)-URG.indexOf(a.urgency)||a.date.localeCompare(b.date)});
   var pend=(D.records.news||[]).filter(function(r){return r.state!==VOID&&!r.link});
@@ -498,7 +529,6 @@ function home(){
   if(guest())delete F.mine;
   if(!F[homeFilter])homeFilter='all';
   var list=tasks.filter(F[homeFilter][1]);
-  var live=function(k){return (D.records[k]||[]).filter(function(r){return r.state!==VOID})};
   var ym=today().slice(0,7),newsNow=live('news').filter(function(r){return r.date.slice(0,7)===ym}).length;
   var stats='';
   var N=live('news').sort(function(a,b){return b.seq-a.seq});
@@ -512,10 +542,10 @@ function home(){
     var reg=function(k,c,sub){return D.records[k]?'<button class="card '+c+'" data-go="'+k+'"><span class="hd"><span class="pic a-bob">'+ic('folder')+'</span><span>'+KINDS[k].name+'</span></span><b>'+live(k).length+'</b><small>'+sub+'</small></button>':''};
     stats='<div class="stats one">'+reg('in','c1','ยังไม่เสร็จ '+tasks.length+' เรื่อง')+reg('out','c3','ปี '+D.year)+'</div>';
   }
-  var h='<div class="head"><h2>ภาพรวมปี '+D.year+'</h2><select id="yr" aria-label="ปี" style="width:auto">'+D.years.map(function(y){return '<option value="'+y+'"'+(y===D.year?' selected':'')+'>ปี '+y+'</option>'}).join('')+'</select></div>';
+  var h=docTabs()+'<div class="head"><h2>แดชบอร์ดงานสารบรรณ ปี '+D.year+'</h2>'+yearPick()+'</div>';
   if(can())h+='<div class="issue">'+order().map(function(k){return '<button data-add="'+k+'"><strong>'+KINDS[k].add+'</strong><span>เลขถัดไป '+esc(D.next[k])+'</span></button>'}).join('')+'</div>';
   h+=stats;
-  h+=charts(live);
+  h+=charts();
   if(D.records.news)h+=people(N);
   if(D.records.news)h+='<div class="head"><h2>ข่าวล่าสุด</h2><span>'+(guest()&&!can()?'<button class="main" data-login="news">ลงข่าว</button> ':'')+'<button data-go="news">ดูทั้งหมด</button></span></div>'+(N.length?'<div class="scroll" style="margin-bottom:44px"><table>'+NEWS_HEAD+'<tbody>'+N.slice(0,5).map(newsRow).join('')+'</tbody></table></div>':'<p class="empty" style="margin-bottom:44px">ยังไม่มีข่าวในปี '+D.year+'</p>');
   if(D.records['in']){
@@ -525,8 +555,49 @@ function home(){
       return '<tr><td class="no">'+esc(r.no)+'</td><td class="wide"><div class="t">'+esc(r.title)+'</div><small>'+esc(r.from)+' '+urgTag(r)+'</small></td><td>'+(esc(r.assignee)||'<span class="tag soon">ยังไม่มอบหมาย</span>')+'<small>'+esc(r.status)+'</small></td><td class="date">'+(thai(r.due)||'ไม่ได้กำหนด')+'<small>'+dueTag(r)+'</small></td><td class="act wide">'+(can()?'<button data-done="'+esc(r.id)+'">เสร็จแล้ว</button> ':'')+'<button data-open="in:'+esc(r.id)+'">เปิดดู</button></td></tr>'}).join('')+'</tbody></table></div>'
       :'<p class="empty">ไม่มีหนังสือค้างในกลุ่มนี้</p>';
   }
-  $('view').innerHTML=h;
-  $('view').classList.toggle('fresh',!home.shown);home.shown=true; /* แท่งกราฟขยับขึ้นเฉพาะครั้งแรก */
+  $('view').innerHTML=h;grow('doc');
+}
+/* ---- หน้ารวม: หนึ่งส่วนต่อหนึ่งระบบงาน ---- */
+function panel(o){return '<section class="panel'+(o.full?' full':'')+'" style="--c:'+o.color+(o.dark?';--on:#10201c;--mx:#fff':'')+'"><div class="ph"><span class="pic '+o.move+'">'+ic(o.icon)+'</span><h3>'+o.name+'</h3>'+(o.go?'<button data-go="'+o.go+'" aria-label="เข้า'+o.name+'">เข้าระบบงาน</button>':'')+'</div><div class="pb'+(o.split?' split':'')+'">'+o.body+'</div></section>'}
+function kpi(n,t,go,st){return go?'<button class="kp" data-go="'+go+'"'+(st?' data-st="'+st+'"':'')+'><b>'+n+'</b><span>'+t+'</span></button>':'<div><b>'+n+'</b><span>'+t+'</span></div>'}
+function notYet(){return '<div class="wait">ยังไม่เปิดใช้งาน เมื่อเริ่มใช้ สรุปของระบบนี้จะแสดงที่นี่</div>'}
+function home(){
+  var h='<div class="head"><div><h2>ภาพรวมทุกระบบงาน</h2><p>ข้อมูล ณ '+thai(today())+'</p></div>'+yearPick()+'</div><div class="sys">',N=live('news'),k='',side='';
+  if(order().length){
+    if(D.records.news){
+      var by={},ym=today().slice(0,7);N.forEach(function(r){by[r.category]=(by[r.category]||0)+1});
+      k+=kpi(N.length,'ข่าวปี '+D.year,'news')+(D.year===D.currentYear?kpi(N.filter(function(r){return r.date.slice(0,7)===ym}).length,'ข่าวเดือนนี้'):'')+kpi(N.filter(function(r){return !r.link}).length,'รอแนบไฟล์','news','รอแนบไฟล์');
+      if(N.length)side='<div><h4>ประเภทข่าว</h4><div class="bar1" aria-hidden="true">'+split(by).map(function(s){return '<i class="'+cc(s[0])+'" style="flex:'+s[1]+'"></i>'}).join('')+'</div><div class="legend" style="margin:0">'+split(by).map(function(s){return '<span class="badge '+cc(s[0])+'">'+esc(s[0])+' '+s[1]+'</span>'}).join('')+'</div></div>';
+    }
+    if(D.records['in'])k+=kpi(live('in').concat(D.carry).filter(function(r){return r.state!==VOID&&r.status!==DONE}).length,'หนังสือรับยังไม่เสร็จ','in');
+    if(D.records.out)k+=kpi(live('out').length,'หนังสือส่งปี '+D.year,'out');
+    var ck=D.records.news?'news':order()[0];
+    h+=panel({full:1,split:1,name:'งานสารบรรณ',icon:'news',move:'a-bob',color:'#0f6d5f',go:'doc',body:'<div style="display:grid;gap:18px;align-content:start"><div class="kpi">'+k+'</div>'+side+'</div><div><h4>'+KINDS[ck].name+(ck==='news'?' ':'')+'รายเดือน</h4>'+monthBars(ck)+'</div>'});
+  }
+  var P={full:1,split:!!D.certs,name:HR[0],icon:HR[1],move:'a-bob',color:HR[2]};
+  if(D.certs){
+    var L=staffNames(),last=D.certs.slice().sort(function(a,b){return (b.updatedAt||'').localeCompare(a.updatedAt||'')}).slice(0,3);
+    P.go='hr';P.body='<div class="kpi">'+kpi(L.length,'เจ้าหน้าที่','hrlist')+kpi(D.certs.length,'ใบประกาศทั้งหมด','hrlist')+kpi(certYear(D.year),'ได้รับปี '+D.year)+'</div><div><h4>ใบประกาศล่าสุด</h4>'+(last.length?certList(last):'<p style="color:var(--soft)">ยังไม่มีใบประกาศ</p>')+'</div>';
+  }else P.body=notYet();
+  h+=panel(P);
+  h+=['award','meet'].map(function(k){var x=SOON[k];return panel({name:x[0],icon:x[1],move:k==='award'?'a-tw':'a-bob',color:x[2],dark:!!x[3],body:notYet()})}).join('');
+  $('view').innerHTML=h+'</div>';grow('home');
+}
+/* ---- แดชบอร์ดงานบุคคล ---- */
+function staffNames(){return D.people.concat(D.certs.map(function(c){return c.person})).filter(function(n,i,a){return a.indexOf(n)===i})}
+function certBE(c){return c.date?+c.date.slice(0,4)+543:0}
+function certYear(y){return D.certs.filter(function(c){return certBE(c)===y}).length}
+function certList(L){return '<div class="lst">'+L.map(function(c){return '<button data-person="'+esc(c.person)+'">'+avatar(c.person,1)+'<span class="tx">'+esc(c.title)+'<small>'+esc(c.person)+(c.date?' · '+thai(c.date):'')+'</small></span></button>'}).join('')+'</div>'}
+function hrHome(){
+  var L=staffNames(),C=D.certs,have=L.filter(function(n){return certsOf(n).length}),y=D.currentYear,ys=[y-4,y-3,y-2,y-1,y],n=ys.map(certYear),nod=C.filter(function(c){return !c.date}).length;
+  var card=function(cls,icon,move,t,v,sub){return '<div class="card '+cls+'"><span class="hd"><span class="pic '+move+'">'+ic(icon)+'</span><span>'+t+'</span></span><b>'+v+'</b><small>'+sub+'</small></div>'};
+  var top=have.slice().sort(function(a,b){return certsOf(b).length-certsOf(a).length||a.localeCompare(b,'th')}).slice(0,6),max=top.length?certsOf(top[0]).length:1;
+  $('view').innerHTML=hrTabs()+'<div class="head"><h2>แดชบอร์ดงานบุคคล</h2><span>'+(D.me.role===VIEWER?'':'<button class="main" data-cert="">เพิ่มใบประกาศ</button> ')+'<button data-go="hrlist">จัดการรายชื่อ</button></span></div><div class="hrtop">'+
+    card('c7','users','a-bob','เจ้าหน้าที่',L.length,'คนในรายชื่อ')+card('c4','medal','a-ring','ใบประกาศทั้งหมด',C.length,'ใบ')+card('c3','cal','a-bob','ได้รับปี '+y,certYear(y),'ใบ')+card('c1','star','a-tw','มีใบประกาศแล้ว',have.length,'จาก '+L.length+' คน')+'</div>'+
+    '<div class="two"><section><h3>ใบประกาศรายปี</h3>'+bars(n,n.map(function(v){return [['c7',v]]}),function(i){return String(ys[i])},' ใบ',4)+(nod?'<p style="color:var(--soft);font-size:14px;margin-top:8px">ไม่รวม '+nod+' ใบที่ไม่ได้ระบุวันที่</p>':'')+'</section>'+
+    '<section><h3>จำนวนใบประกาศรายคน</h3>'+(top.length?'<div class="people" style="grid-template-columns:minmax(0,1fr);margin:0">'+top.map(function(p){var k=certsOf(p).length;return '<div>'+avatar(p)+'<span class="n">'+esc(p)+'</span><b>'+k+'</b><div class="stk" style="width:'+(k/max*100)+'%"><i class="c7" style="flex:1"></i></div></div>'}).join('')+'</div>':'<p class="empty">ยังไม่มีใบประกาศ</p>')+'</section></div>'+
+    '<div class="head"><h2>ใบประกาศล่าสุด</h2></div>'+(C.length?'<div class="certs">'+C.slice().sort(function(a,b){return (b.updatedAt||'').localeCompare(a.updatedAt||'')}).slice(0,4).map(function(c){return certCard(c,false,true)}).join('')+'</div>':'<p class="empty">กด เพิ่มใบประกาศ เพื่อเริ่มใบแรก</p>');
+  dropBroken();grow('hr');
 }
 function rows(){
   var q=filt.q.toLowerCase();
@@ -706,10 +777,10 @@ function passForm(){
 /* ---- ปุ่มต่าง ๆ ---- */
 document.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;var d=b.dataset;
-  if('go' in d){view=d.go==='doc'?(D.records[view]?view:order()[0]):d.go;page=1;filt={q:'',status:d.st||'',cat:d.cat||''};person='';closeNav();render();window.scrollTo(0,0)}
+  if('go' in d){view=d.go;page=1;filt={q:'',status:d.st||'',cat:d.cat||''};person='';closeNav();render();window.scrollTo(0,0)}
   else if('group' in d){if(!small.matches&&$('app').classList.contains('min')){setMin(false);groupOpen=true}else groupOpen=!groupOpen;drawNav();$('nav').querySelector('[data-group]').focus()}
   else if('backup' in d){b.disabled=true;call('backupNow').then(function(){toast('สำรองข้อมูลแล้ว');return refresh()}).catch(function(x){toast(x.message);b.disabled=false})}
-  else if('person' in d){person=d.person;hr();window.scrollTo(0,0)}
+  else if('person' in d){person=d.person;view='hrlist';render();window.scrollTo(0,0)}
   else if('cert' in d)openCert(d.cert);
   else if(d.delcert){if(d.sure){b.disabled=true;call('deleteCert',{id:d.delcert}).then(function(){toast('ลบใบประกาศแล้ว');return refresh()}).catch(function(x){toast(x.message);b.disabled=false})}else{d.sure=1;b.textContent='กดอีกครั้งเพื่อลบ'}}
   else if('pass' in d){closeNav();passForm()}
@@ -718,11 +789,11 @@ document.addEventListener('click',function(e){
   else if(d.again)form(d.again);
   else if(d.open){var i=d.open.indexOf(':'),k=d.open.slice(0,i);form(k,find(k,d.open.slice(i+1)))}
   else if('close' in d)$('dlg').close();
-  else if(d.hf){homeFilter=d.hf;home()}
+  else if(d.hf){homeFilter=d.hf;docHome()}
   else if('reload' in d)refresh();
   else if('login' in d)addAfterLogin(d.login);
-  else if('people' in d){allPeople=!allPeople;home()}
-  else if(d.ck){chartKind=d.ck;home()}
+  else if('people' in d){allPeople=!allPeople;docHome()}
+  else if(d.ck){chartKind=d.ck;docHome()}
   else if(d.page){page=+d.page;list();window.scrollTo(0,0)}
   else if(d.del){var x=d.del.indexOf(':'),dk=d.del.slice(0,x);voidForm(dk,find(dk,d.del.slice(x+1)))}
   else if(d.attach){form('news',find('news',d.attach));$('f_link').focus()}
@@ -754,7 +825,7 @@ function openNext(){
   var v=nextView;nextView='';if(v==='set'&&D.me.role===ADMIN&&view!=='set'){view='set';render()}
   var k=nextAdd;nextAdd='';if(k==='cert'&&D.certs&&D.me.role!==VIEWER)certForm('');else if(k&&can()&&D.records[k]&&!$('dlg').open)form(k)}
 function openCert(id){if(guest())addAfterLogin('cert');else certForm(id)}
-$('fab').onclick=function(){if(view==='hr')openCert('');else if(can())form('news');else addAfterLogin('news')};
+$('fab').onclick=function(){if(isHr())openCert('');else if(can())form('news');else addAfterLogin('news')};
 $('btnIn').onclick=function(){nextAdd=nextView='';showLogin()};
 $('btnBack').onclick=function(){nextAdd=nextView='';$('login').hidden=true;$('app').hidden=false};
 function start(){
